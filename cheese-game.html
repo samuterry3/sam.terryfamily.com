@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🧀 Cheese Miner — Turn Into a Cow & Fight the Cheese Boss!</title>
+<link rel="icon" type="image/png" href="logo.png">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 14px;
+    display: flex; flex-direction: column; align-items: center;
+    min-height: 100vh;
+    background: radial-gradient(ellipse at 50% 0%, #5a3a00 0%, #2a1a00 55%, #120a00 100%);
+    font-family: 'Segoe UI', Arial, sans-serif;
+    color: white;
+    overflow-x: hidden;
+  }
+  h1 {
+    font-size: 2.25rem; margin: 0.2rem 0;
+    background: linear-gradient(90deg,#ffe066,#ffb300,#ff8c42,#ffe066);
+    background-size: 300% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: shine 3s linear infinite;
+    text-align: center;
+  }
+  @keyframes shine { to { background-position: 300% 0; } }
+  .subtitle { color: #ffe9a8; margin-bottom: 8px; text-align: center; max-width: 920px; line-height: 1.5; }
+  .subtitle b { color: #ffd93d; }
+  #hud { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 8px 0; font-weight: bold; font-size: 14px; }
+  .pill { background: rgba(255,255,255,.09); border: 1px solid rgba(255,217,61,.35); padding: 6px 14px; border-radius: 999px; }
+  .pill span { color: #ffd93d; }
+  .pill.red span { color: #ff6b6b; }
+  .pill.green span { color: #7CFC00; }
+  .pill.blue span { color: #8be9ff; }
+
+  /* big progress / HP bars */
+  #bars { width: 100%; max-width: 960px; display: flex; flex-direction: column; gap: 6px; margin: 4px 0 10px; }
+  .barRow { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 13px; }
+  .barLabel { width: 168px; text-align: right; white-space: nowrap; }
+  .barTrack { flex: 1; height: 22px; background: rgba(0,0,0,.55); border: 2px solid rgba(255,255,255,.25); border-radius: 999px; overflow: hidden; position: relative; }
+  .barFill { height: 100%; width: 0%; transition: width .15s; border-radius: 999px; }
+  #mineFill { background: repeating-linear-gradient(45deg,#ffd93d 0 14px,#ffb300 14px 28px); }
+  #playerFill { background: linear-gradient(90deg,#22c55e,#7CFC00); width: 100%; }
+  #bossFill { background: linear-gradient(90deg,#ff3b3b,#ff8c42); width: 100%; }
+  .barNum { width: 110px; white-space: nowrap; color: #ffe9a8; }
+
+  #wrap { position: relative; width: 100%; max-width: 960px; }
+  canvas#game {
+    width: 100%; height: auto; aspect-ratio: 16/10;
+    border: 3px solid rgba(255,183,0,.65); border-radius: 12px;
+    background: #3a2405;
+    box-shadow: 0 0 40px rgba(255,183,0,.25), 0 10px 50px rgba(0,0,0,.6);
+    display: block; touch-action: none; cursor: crosshair;
+  }
+  #banner {
+    position: absolute; top: 30%; left: 50%; transform: translate(-50%,-50%) scale(.8);
+    display: none; text-align: center; pointer-events: none; z-index: 4;
+    opacity: 0; transition: opacity .2s, transform .2s;
+  }
+  #banner.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  #banner h2 { margin: 0; font-size: 36px; color: #fff; text-shadow: 0 0 18px rgba(255,150,0,.95), 0 3px 0 #a35b00, 0 5px 12px #000; }
+  #banner p { margin: 4px 0 0 0; font-size: 16px; font-weight: 800; color: #ffe27a; text-shadow: 0 2px 4px #000; }
+
+  .overlay {
+    position: absolute; inset: 0; background: rgba(20,10,0,.86); border-radius: 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; text-align: center; padding: 20px; z-index: 5;
+  }
+  .overlay h2 { margin: 0; font-size: 32px; }
+  .overlay p { color: #ffe9c9; max-width: 640px; line-height: 1.65; margin: 0; }
+  .hidden { display: none !important; }
+  .bigEmoji { font-size: 72px; line-height: 1; filter: drop-shadow(0 6px 16px rgba(0,0,0,.5)); }
+  .cowSpin { animation: cowSpin 1.2s ease-in-out infinite; display: inline-block; }
+  @keyframes cowSpin { 0%{transform:rotate(-12deg) scale(1)} 50%{transform:rotate(12deg) scale(1.25)} 100%{transform:rotate(-12deg) scale(1)} }
+
+  button.epic {
+    padding: 12px 26px; font-size: 17px; font-weight: 900; color: #3a1c00; border: none; border-radius: 999px; cursor: pointer;
+    background: linear-gradient(45deg,#ffe066,#ffb300); box-shadow: 0 4px 22px rgba(255,183,0,.55); transition: transform .15s;
+  }
+  button.epic:hover { transform: translateY(-2px) scale(1.04); }
+  button.epic.green { background: linear-gradient(45deg,#7CFC00,#22c55e); color: #062e00; box-shadow: 0 4px 22px rgba(34,197,94,.5); }
+  button.epic.red { background: linear-gradient(45deg,#ff6b6b,#ff3b3b); color: white; box-shadow: 0 4px 22px rgba(255,60,60,.5); }
+  button.ghost {
+    padding: 11px 18px; font-size: 14px; color: #ffe9c9; background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.25); border-radius: 999px; cursor: pointer;
+  }
+  button.ghost:hover { background: rgba(255,255,255,.16); }
+  kbd {
+    background: #ffd93d; color: #3a1c00; border: 1px solid #a35b00; border-bottom-width: 3px; border-radius: 6px;
+    padding: 1px 8px; font-family: inherit; font-size: 13px; font-weight: 800; white-space: nowrap;
+  }
+  #btnRow { margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  #feed { width: 100%; max-width: 960px; margin-top: 8px; min-height: 22px; text-align: center; color: #ffd93d; font-weight: bold; font-size: 15px; }
+  a.back { color: #6ea8ff; margin-top: 12px; font-size: 14px; }
+  .rules { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 700px; }
+  .rule { background: rgba(255,217,61,.12); border: 1px solid rgba(255,217,61,.35); border-radius: 12px; padding: 8px 12px; font-size: 13.5px; font-weight: 700; }
+  #fireBtn {
+    position: absolute; right: 14px; bottom: 14px; width: 86px; height: 86px; border-radius: 50%;
+    display: none; align-items: center; justify-content: center; font-size: 15px; font-weight: 900; z-index: 4;
+    background: linear-gradient(180deg,#ffffff,#cfeeff); color: #064; border: 3px solid #fff;
+    box-shadow: 0 4px 16px rgba(0,0,0,.45); user-select: none; -webkit-user-select: none; touch-action: none; cursor: pointer;
+    text-align: center; line-height: 1.1;
+  }
+  #fireBtn.on { transform: scale(.92); filter: brightness(1.15); }
+  .statRow { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .statBox { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); border-radius: 12px; padding: 8px 16px; min-width: 110px; }
+  .statBox b { display: block; font-size: 22px; color: #ffd93d; }
+  .statBox span { font-size: 11px; color: #ffd9a8; font-weight: 700; letter-spacing: 1px; }
+</style>
+</head>
+<body>
+<h1>🧀 CHEESE MINER 🐄</h1>
+<div class="subtitle">
+  Mine <b>1,000 blocks of cheese</b> ⛏️🧀 → turn into a <b>COW</b> 🐄 → defeat the <b>CHEESE BOSS</b> 👑🧀!<br>
+  ⚠️ Before you turn into a cow you have only <b style="color:#ff6b6b">1 HP</b> — one flying <b>projectile cheese</b> 🧀💥 and you're KO'd! Dodge the Cheese Blasters, or throw cheese back at them!<br>
+  Boss has <b>100 HP</b> ❤️ • You (the cow) have <b>2,000 HP</b> 💚 • Every boss projectile that hits you does <b style="color:#ff6b6b">-100 HP</b> — dodge them!
+</div>
+
+<div id="hud">
+  <div class="pill">⛏️ Phase: <span id="hPhase">Menu</span></div>
+  <div class="pill">🧀 Cheese Mined: <span id="hMined">0 / 1000</span></div>
+  <div class="pill blue">🧍 Form: <span id="hForm">Miner</span></div>
+  <div class="pill green">❤️ Your HP: <span id="hPlayerHp">1 / 1</span></div>
+  <div class="pill red">🧀💥 Cheese Projectiles: <span id="hShots">0 dodged</span></div>
+  <div class="pill red">👑 Boss HP: <span id="hBossHp">100</span></div>
+  <div class="pill">⛏️ Pickaxe: <span id="hPick">Lv1 Pickaxe</span></div>
+</div>
+
+<div id="bars">
+  <div class="barRow">
+    <div class="barLabel">🧀 MINING</div>
+    <div class="barTrack"><div class="barFill" id="mineFill"></div></div>
+    <div class="barNum" id="mineNum">0 / 1000</div>
+  </div>
+  <div class="barRow">
+    <div class="barLabel" id="playerBarLabel">❤️ YOU (MINER · 1 HP!)</div>
+    <div class="barTrack"><div class="barFill" id="playerFill"></div></div>
+    <div class="barNum" id="playerNum">1 / 1</div>
+  </div>
+  <div class="barRow">
+    <div class="barLabel">👑 CHEESE BOSS</div>
+    <div class="barTrack"><div class="barFill" id="bossFill"></div></div>
+    <div class="barNum" id="bossNum">100 / 100</div>
+  </div>
+</div>
+
+<div id="wrap">
+  <canvas id="game" width="960" height="600"></canvas>
+  <div id="banner"><h2 id="bannerTitle"></h2><p id="bannerSub"></p></div>
+  <div id="fireBtn">🥛<br>FIRE!</div>
+
+  <!-- START MENU -->
+  <div class="overlay" id="menu">
+    <div class="bigEmoji">🧀⛏️🐄</div>
+    <h2>CHEESE MINER</h2>
+    <div class="rules">
+      <div class="rule">1️⃣ Mine <b>1,000</b> cheese blocks 🧀</div>
+      <div class="rule">❤️ You have only <b>1 HP</b> as a miner!</div>
+      <div class="rule">🧀💥 Dodge the <b>projectile cheese</b>!</div>
+      <div class="rule">2️⃣ Turn into a <b>COW (2,000 HP)!</b> 🐄 MOO!</div>
+      <div class="rule">3️⃣ Beat the <b>Cheese Boss (100 HP)</b> 👑</div>
+    </div>
+    <p>
+      Walk into cheese to mine it — your pickaxe gets <b>EPIC upgrades</b> as you mine! 💛 Golden cheese = <b>+5</b>, 🌈 rainbow cheese = <b>+10</b>!<br>
+      🧀💥 <b>Cheese Blasters</b> shoot <b>projectile cheese</b> at you in the mine! You have only <b style="color:#ff6b6b">1 HP</b>, so <b>one hit = KO</b> (you'll lose 50 cheese)! Watch for the red warning line, then <b>DODGE</b>!<br>
+      🧀 Throw cheese back: <kbd>SPACE</kbd> / click throws a <b>cheese projectile</b> that mines blocks from far away, blasts enemy projectiles out of the air, and stuns Blasters!<br>
+      As a cow you get <b>2,000 HP</b> 💚 — blast the boss with <b>milk</b> 🥛 (each hit = <b>5 damage</b>). Boss projectiles hurt: <b style="color:#ff6b6b">-100 HP each hit!</b>
+    </p>
+    <button class="epic" id="btnPlay">▶ START MINING!</button>
+    <p style="font-size:13px"><kbd>WASD</kbd>/<kbd>←↑↓→</kbd> move • hold <kbd>Mouse</kbd> to run to it • 📱 drag to move • <kbd>SPACE</kbd>/click = throw cheese (mine) or milk blast (cow) • 🧀/🥛 button on touch</p>
+  </div>
+
+  <!-- TRANSFORM -->
+  <div class="overlay hidden" id="transformBox">
+    <div class="bigEmoji cowSpin">🐄</div>
+    <h2>🎉 1,000 CHEESE MINED! 🎉</h2>
+    <p>You ate SO much cheese that something magical is happening...<br>You're turning into a... a...</p>
+    <div style="font-size:44px; font-weight:900; color:#ffd93d; text-shadow:0 3px 0 #a35b00;">🐄 COW!!! MOOOO! 🐄</div>
+    <p>As a cow you now have <b style="color:#7CFC00">2,000 HP</b> (no more 1 HP!) 💚<br>Now go defeat the <b>👑 GIANT CHEESE BOSS (100 HP)</b>!<br>Blast it with milk 🥛 — and dodge its cheese projectiles (<b style="color:#ff6b6b">-100 HP</b> each)!</p>
+    <button class="epic green" id="btnCow">🐄 TURN INTO A COW &amp; FIGHT!</button>
+  </div>
+
+  <!-- MINING DEATH (1 HP!) -->
+  <div class="overlay hidden" id="mineDeadBox">
+    <div class="bigEmoji">💥🧀💥</div>
+    <h2 style="color:#ff6b6b;">KO! PROJECTILE CHEESE GOT YOU!</h2>
+    <p id="mineDeadText">You only had 1 HP, so one projectile cheese knocked you out!</p>
+    <div class="statRow" id="mineDeadStats"></div>
+    <button class="epic red" id="btnRetryMine">⛏️ GET BACK UP! (lose 50 cheese)</button>
+    <button class="ghost" id="btnMineDeadRestart">↻ Start over from 0 cheese</button>
+  </div>
+
+  <!-- WIN -->
+  <div class="overlay hidden" id="winBox">
+    <div class="bigEmoji">🏆🐄👑</div>
+    <h2 style="color:#7CFC00;">🎉 YOU WIN!!! 🎉</h2>
+    <p>The Giant Cheese Boss has melted! You are the <b>CHAMPION COW OF CHEESE MOUNTAIN!</b> 🐄🧀🏆</p>
+    <div class="statRow" id="winStats"></div>
+    <button class="epic green" id="btnWinAgain">↻ PLAY AGAIN!</button>
+  </div>
+
+  <!-- LOSE (boss fight only) -->
+  <div class="overlay hidden" id="deadBox">
+    <div class="bigEmoji">💥🐄💥</div>
+    <h2 style="color:#ff6b6b;">THE CHEESE BOSS GOT YOU!</h2>
+    <p id="deadText">Your 2,000 HP ran out!</p>
+    <div class="statRow" id="deadStats"></div>
+    <button class="epic red" id="btnRetryBoss">🐄 TRY THE BOSS AGAIN (back to 2000 HP!)</button>
+    <button class="ghost" id="btnDeadRestart">↻ Start over from mining</button>
+  </div>
+</div>
+
+<div id="feed"></div>
+<div id="btnRow">
+  <button class="epic" id="restartBtn">↻ RESTART</button>
+  <button class="ghost" id="pauseBtn">⏸ Pause (P)</button>
+  <button class="ghost" id="muteBtn">🔊 Sound: ON</button>
+</div>
+<a class="back" href="./index.html">← back to all games</a>
+
+<script>
+'use strict';
+/* ============================================================
+   CHEESE MINER
+   Phase 1: mine 1000 cheese blocks (grid, auto-mine on touch,
+            pickaxe upgrades at 100 / 250 / 500 / 750)
+   Phase 2: turn into a COW
+   Phase 3: Cheese Boss (100 HP) vs Cow-You (2000 HP)
+            boss projectiles = -100 HP per hit
+            your milk blasts = 5 damage per hit (20 hits to win)
+   ============================================================ */
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const VW = canvas.width, VH = canvas.height;
+const el = id => document.getElementById(id);
+const hPhase=el('hPhase'), hMined=el('hMined'), hForm=el('hForm'), hPlayerHp=el('hPlayerHp'),
+      hBossHp=el('hBossHp'), hPick=el('hPick'), feed=el('feed'), hShots=el('hShots'),
+      menu=el('menu'), transformBox=el('transformBox'), winBox=el('winBox'), deadBox=el('deadBox'), mineDeadBox=el('mineDeadBox'),
+      mineFill=el('mineFill'), mineNum=el('mineNum'), playerFill=el('playerFill'), playerNum=el('playerNum'),
+      bossFill=el('bossFill'), bossNum=el('bossNum'), fireBtn=el('fireBtn');
+
+const GOAL = 1000;
+const MINER_MAX_HP = 1;    // before you turn into a cow: only 1 HP!
+const PLAYER_MAX_HP = 2000; // as a cow: 2000 HP
+const BOSS_MAX_HP = 100;
+const BOSS_PROJECTILE_DAMAGE = 100; // boss hits the cow for -100 HP
+const MINE_PROJECTILE_DAMAGE = 1;   // a mine projectile takes your only 1 HP = KO!
+const MILK_DAMAGE = 5;
+function playerMaxHP(){ return isCow ? PLAYER_MAX_HP : MINER_MAX_HP; }
+
+/* ---------- AUDIO ---------- */
+let audioCtx=null, muted=false;
+function ac(){ if(!audioCtx){ try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){} } if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume(); return audioCtx; }
+function tone(f,d=0.1,t='square',v=0.1,s=0){ if(muted)return; const c=ac(); if(!c)return;
+  const o=c.createOscillator(),g=c.createGain(); o.type=t; o.frequency.setValueAtTime(f,c.currentTime);
+  if(s)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+s),c.currentTime+d);
+  g.gain.setValueAtTime(v,c.currentTime); g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+d);
+  o.connect(g);g.connect(c.destination); o.start(); o.stop(c.currentTime+d); }
+const SFX={
+  mine(combo){ tone(500+Math.min(combo,20)*30, 0.07, 'sine', 0.09, 250); },
+  golden(){ tone(900,0.1,'sine',0.12,400); setTimeout(()=>tone(1300,0.12,'sine',0.1,300),60); },
+  upgrade(){ [523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,0.14,'square',0.11),i*75)); },
+  moo(){ tone(180,0.35,'sawtooth',0.16,-70); setTimeout(()=>tone(150,0.4,'sawtooth',0.14,-50),120); },
+  shoot(){ tone(750,0.08,'sine',0.08,-350); },
+  bossHit(){ tone(220,0.1,'square',0.12,-80); },
+  hurt(){ tone(160,0.25,'sawtooth',0.18,-90); },
+  bossThrow(){ tone(340,0.12,'square',0.07,180); },
+  win(){ [523,659,784,1047,1319,1568].forEach((f,i)=>setTimeout(()=>tone(f,0.22,'square',0.12),i*110)); },
+  lose(){ tone(300,0.5,'sawtooth',0.16,-240); },
+  transform(){ [392,523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>tone(f,0.18,'triangle',0.13),i*90)); }
+};
+el('muteBtn').addEventListener('click',e=>{muted=!muted;e.target.textContent=muted?'🔇 Sound: OFF':'🔊 Sound: ON';});
+
+/* ---------- STATE ---------- */
+let state = 'menu'; // menu | mining | transform | boss | win | dead | mineDead
+let paused = false;
+let time = 0, playTime = 0, feedT = 0, shake = 0;
+let mined = 0, mineCombo = 0, mineComboT = 0;
+let isCow = false;
+let playerHP = MINER_MAX_HP; // 1 HP before you turn into a cow!
+let bossHP = BOSS_MAX_HP;
+let hitsTaken = 0, milkFired = 0, milkHit = 0;
+let bossTime = 0;
+let mineShotsDodged = 0, cheeseThrown = 0, mineDeaths = 0, cheeseCd = 0;
+
+function rand(a,b){ return a + Math.random()*(b-a); }
+function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+function say(t){ feed.textContent=t; feedT=260; }
+let bannerTO=null;
+function showBanner(title, sub){
+  el('bannerTitle').textContent=title;
+  el('bannerSub').textContent=sub||'';
+  const b=el('banner');
+  b.style.display='block';
+  requestAnimationFrame(()=>b.classList.add('show'));
+  if(bannerTO)clearTimeout(bannerTO);
+  bannerTO=setTimeout(()=>{ b.classList.remove('show'); setTimeout(()=>{b.style.display='none';},220); },2100);
+}
+function escapeHtml(t){ return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ---------- PLAYER ---------- */
+const player = { x: VW/2, y: VH/2, vx:0, vy:0, speed: 235, face: 1, swing: 0, walkT: 0, invuln: 0, fireCd: 0 };
+
+/* ---------- CHEESE GRID (mining) ---------- */
+const CELL = 48, COLS = 20, ROWS = 12, GRID_Y = 24;
+let blocks = [];
+function newBlockType(){
+  const r = Math.random();
+  if(r < 0.05) return { type:'rainbow', value:10, label:'+10' };
+  if(r < 0.20) return { type:'golden',  value:5,  label:'+5' };
+  return { type:'cheese', value:1, label:'+1' };
+}
+function buildGrid(){
+  blocks = [];
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    const t = newBlockType();
+    blocks.push({ c, r, x: c*CELL, y: GRID_Y + r*CELL, active:true, respawnT:0,
+                  type:t.type, value:t.value, label:t.label, wob: Math.random()*6 });
+  }
+  // clear a little starting patch around the player
+  for(const b of blocks){
+    const cx=b.x+CELL/2, cy=b.y+CELL/2;
+    if(Math.hypot(cx-player.x, cy-player.y) < 95) b.active=false, b.respawnT=rand(1.5,3);
+  }
+}
+/* pickaxe levels: faster, wider, mines more blocks per swing */
+const PICKS = [
+  { at:0,   name:'Lv1 Pickaxe',            cd:0.16, radius:58,  count:1, speed:235 },
+  { at:100, name:'Lv2 Double Pickaxe',     cd:0.12, radius:74,  count:2, speed:250 },
+  { at:250, name:'Lv3 Cheese Drill',       cd:0.10, radius:90,  count:3, speed:265 },
+  { at:500, name:'Lv4 Turbo Drill',        cd:0.075,radius:112, count:5, speed:285 },
+  { at:750, name:'Lv5 MEGA Excavator',     cd:0.055,radius:138, count:8, speed:305 },
+];
+function pickLevel(){
+  let lv = PICKS[0];
+  for(const p of PICKS) if(mined >= p.at) lv = p;
+  return lv;
+}
+let mineCd = 0;
+
+/* ---------- BOSS ---------- */
+const boss = { x: 730, y: 190, vx:0, vy:0, radius: 74, shootT: 1.2, flash: 0, wob: 0 };
+let projectiles = []; // boss cheese projectiles (-100 HP to the cow!)
+let milks = [];       // your milk blasts (5 dmg)
+let particles = [], floaters = [];
+
+/* ---------- PROJECTILE CHEESE (in the mine, before you're a cow) ---------- */
+let mineShots = [];    // enemy projectile cheese flying at you — 1 hit = KO (you have 1 HP!)
+let cheeseThrows = []; // YOUR thrown cheese projectiles — mine blocks from far away!
+let blasters = [];     // Cheese Blasters that shoot projectile cheese at you
+function setupBlasters(){
+  blasters = [
+    { homeX: 90,  homeY: 100, x: 90,  y: 100, phase: 0,   shootT: 2.2, stunT: 0 },
+    { homeX: 870, homeY: 110, x: 870, y: 110, phase: 2.4, shootT: 3.8, stunT: 0 },
+  ];
+}
+function blasterInterval(){
+  // Blasters shoot faster the more cheese you've mined!
+  if(mined >= 750) return 2.7;
+  if(mined >= 500) return 3.1;
+  if(mined >= 250) return 3.5;
+  return 4.0;
+}
+function blasterShotSpeed(){
+  if(mined >= 750) return 315;
+  if(mined >= 500) return 290;
+  if(mined >= 250) return 265;
+  return 240;
+}
+
+/* ---------- GAME FLOW ---------- */
+function hideAll(){ menu.classList.add('hidden'); transformBox.classList.add('hidden'); winBox.classList.add('hidden'); deadBox.classList.add('hidden'); mineDeadBox.classList.add('hidden'); }
+function startGame(){
+  mined = 0; mineCombo = 0; isCow = false;
+  playerHP = MINER_MAX_HP; bossHP = BOSS_MAX_HP; // 1 HP before you turn into a cow!
+  hitsTaken = 0; milkFired = 0; milkHit = 0;
+  mineShotsDodged = 0; cheeseThrown = 0; mineDeaths = 0; cheeseCd = 0;
+  playTime = 0; bossTime = 0; paused = false;
+  player.x = VW/2; player.y = VH/2; player.invuln = 2; player.fireCd = 0;
+  projectiles = []; milks = []; mineShots = []; cheeseThrows = []; particles = []; floaters = [];
+  setupBlasters();
+  buildGrid();
+  state = 'mining';
+  hideAll();
+  fireBtn.innerHTML = '🧀<br>THROW';
+  fireBtn.style.display = 'flex';
+  el('pauseBtn').textContent = '⏸ Pause (P)';
+  say('⛏️ Mine 1000 cheese to become a COW! ❤️ You only have 1 HP — dodge the projectile cheese! 🧀💥');
+  showBanner('⛏️ MINE THE CHEESE!', '1 HP only! Dodge the projectile cheese! 🧀💥');
+  updateHUD();
+}
+function miningDeath(){
+  if(state !== 'mining') return;
+  playerHP = 0; // your only 1 HP is gone!
+  mineDeaths++;
+  state = 'mineDead';
+  hideAll();
+  fireBtn.style.display = 'none';
+  mineDeadBox.classList.remove('hidden');
+  SFX.lose(); SFX.hurt();
+  shake = 14;
+  for(let i=0;i<26;i++) particles.push({x:player.x,y:player.y,vx:rand(-220,220),vy:rand(-220,220),life:rand(20,44),max:44,color:'#ffd93d',size:rand(2,5)});
+  el('mineDeadText').innerHTML = 'You only had <b style="color:#ff6b6b">1 HP</b>, so one <b>projectile cheese</b> 🧀💥 knocked you out at <b>'+mined+' cheese</b>!';
+  el('mineDeadStats').innerHTML =
+    '<div class="statBox"><b>'+mined+'</b><span>CHEESE MINED</span></div>'+
+    '<div class="statBox"><b>'+mineShotsDodged+'</b><span>PROJECTILES DODGED</span></div>'+
+    '<div class="statBox"><b>'+mineDeaths+'</b><span>KO\'S</span></div>';
+  say('💥 KO! You had 1 HP! Get back up and dodge the projectile cheese!');
+  updateHUD();
+}
+function retryMine(){
+  // get back up after a 1 HP KO: lose 50 cheese, back to 1 HP, brief shield
+  mined = Math.max(0, mined - 50);
+  playerHP = MINER_MAX_HP;
+  player.x = VW/2; player.y = VH/2; player.invuln = 2.5;
+  mineShots = []; cheeseThrows = [];
+  setupBlasters();
+  state = 'mining';
+  hideAll();
+  fireBtn.innerHTML = '🧀<br>THROW';
+  fireBtn.style.display = 'flex';
+  say('⛏️ Back up with 1 HP! You lost 50 cheese ('+mined+'/1000). Dodge! 🧀💥');
+  showBanner('⛏️ BACK TO MINING!', '1 HP — dodge the projectile cheese!');
+  updateHUD();
+}
+function reachGoal(){
+  state = 'transform';
+  hideAll();
+  fireBtn.style.display = 'none';
+  transformBox.classList.remove('hidden');
+  SFX.transform();
+  say('🎉 1000 CHEESE! Time to become a COW! 🐄');
+  updateHUD();
+}
+function startBoss(){
+  isCow = true;
+  playerHP = PLAYER_MAX_HP;   // fresh 2000 HP for the boss fight
+  bossHP = BOSS_MAX_HP;       // boss: 100 HP
+  hitsTaken = 0; milkFired = 0; milkHit = 0;
+  bossTime = 0;
+  boss.x = 730; boss.y = 190; boss.shootT = 1.4; boss.flash = 0;
+  projectiles = []; milks = [];
+  player.x = 180; player.y = VH/2; player.invuln = 1.2; player.fireCd = 0;
+  state = 'boss';
+  hideAll();
+  fireBtn.innerHTML = '🥛<br>FIRE!';
+  fireBtn.style.display = 'flex';
+  SFX.moo();
+  showBanner('🐄 MOOOO! YOU ARE A COW!', 'Blast the Cheese Boss with milk! 🥛 SPACE / click!');
+  say('🐄 You are a COW with 2000 HP! 🥛 SPACE = milk blast (5 dmg) — dodge boss cheese (-100 HP)!');
+  updateHUD();
+}
+function retryBoss(){
+  // back into the boss fight as a cow, full HP, boss back to 100
+  startBoss();
+  say('🐄 Back in the fight! 2000 HP vs Boss 100 HP — you got this!');
+}
+function winGame(){
+  state = 'win';
+  hideAll();
+  fireBtn.style.display = 'none';
+  winBox.classList.remove('hidden');
+  SFX.win(); SFX.moo();
+  shake = 14;
+  for(let i=0;i<90;i++) particles.push({x:boss.x,y:boss.y,vx:rand(-260,260),vy:rand(-260,260),life:rand(30,80),max:80,color:['#ffd93d','#ffb300','#fff','#7CFC00'][(Math.random()*4)|0],size:rand(2,5.5)});
+  const secs = Math.floor(playTime), mm = Math.floor(secs/60), ss = String(secs%60).padStart(2,'0');
+  el('winStats').innerHTML =
+    '<div class="statBox"><b>'+mined+'</b><span>CHEESE MINED</span></div>'+
+    '<div class="statBox"><b>'+playerHP+' / 2000</b><span>COW HP LEFT</span></div>'+
+    '<div class="statBox"><b>'+mineShotsDodged+'</b><span>🧀 PROJECTILES DODGED (1 HP!)</span></div>'+
+    '<div class="statBox"><b>'+hitsTaken+'</b><span>BOSS HITS TAKEN (-100 EACH)</span></div>'+
+    '<div class="statBox"><b>'+mm+':'+ss+'</b><span>TIME</span></div>';
+  say('🏆 YOU WIN! Champion Cow of Cheese Mountain! 🐄🧀');
+  updateHUD();
+}
+function loseGame(){
+  state = 'dead';
+  hideAll();
+  fireBtn.style.display = 'none';
+  deadBox.classList.remove('hidden');
+  SFX.lose();
+  el('deadText').innerHTML = 'The Cheese Boss threw cheese at you <b>'+hitsTaken+' times</b> x <b style="color:#ff6b6b">-100 HP</b> = your 2,000 HP ran out!';
+  const secs = Math.floor(bossTime), mm = Math.floor(secs/60), ss = String(secs%60).padStart(2,'0');
+  el('deadStats').innerHTML =
+    '<div class="statBox"><b>'+bossHP+' / 100</b><span>BOSS HP LEFT</span></div>'+
+    '<div class="statBox"><b>'+hitsTaken+'</b><span>HITS TAKEN</span></div>'+
+    '<div class="statBox"><b>'+mm+':'+ss+'</b><span>SURVIVED</span></div>';
+  say('💥 The boss got you! Try again — dodge those cheese projectiles!');
+  updateHUD();
+}
+
+el('btnPlay').addEventListener('click',()=>{ac();startGame();});
+el('btnCow').addEventListener('click',()=>{ac();startBoss();});
+el('btnWinAgain').addEventListener('click',()=>{ac();startGame();});
+el('btnRetryBoss').addEventListener('click',()=>{ac();retryBoss();});
+el('btnDeadRestart').addEventListener('click',()=>{ac();startGame();});
+el('btnRetryMine').addEventListener('click',()=>{ac();retryMine();});
+el('btnMineDeadRestart').addEventListener('click',()=>{ac();startGame();});
+el('restartBtn').addEventListener('click',()=>{ac();startGame();});
+el('pauseBtn').addEventListener('click',togglePause);
+function togglePause(){
+  if(state!=='mining' && state!=='boss') return;
+  paused=!paused;
+  el('pauseBtn').textContent = paused ? '▶ Resume (P)' : '⏸ Pause (P)';
+  say(paused?'⏸ Paused.':'▶ Go go go!');
+}
+
+/* ---------- INPUT ---------- */
+const keys = {};
+let mouse = { x: VW/2, y: VH/2, down:false, active:false };
+let touchMove = null; // {x,y} canvas coords while dragging
+let firingTouch = false;
+
+window.addEventListener('keydown',e=>{
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+  keys[e.key.toLowerCase()] = true; keys[e.key] = true;
+  if(e.repeat) return;
+  ac();
+  if(e.key==='p'||e.key==='P') togglePause();
+  if(e.key==='m'||e.key==='M') el('muteBtn').click();
+  if(e.key==='Enter'){
+    if(state==='menu') startGame();
+    else if(state==='transform') startBoss();
+    else if(state==='mineDead') retryMine();
+    else if(state==='win' || state==='dead') startGame();
+  }
+  if(e.key===' ' && !paused){
+    if(state==='boss') fireMilk();
+    else if(state==='mining') fireCheeseThrow();
+  }
+});
+window.addEventListener('keyup',e=>{ keys[e.key.toLowerCase()]=false; keys[e.key]=false; });
+
+function canvasPos(clientX, clientY){
+  const r = canvas.getBoundingClientRect();
+  return { x:(clientX-r.left)*(canvas.width/r.width), y:(clientY-r.top)*(canvas.height/r.height) };
+}
+canvas.addEventListener('mousemove',e=>{ const p=canvasPos(e.clientX,e.clientY); mouse.x=p.x; mouse.y=p.y; mouse.active=true; });
+canvas.addEventListener('mousedown',e=>{
+  ac(); mouse.down=true; const p=canvasPos(e.clientX,e.clientY); mouse.x=p.x; mouse.y=p.y; mouse.active=true;
+  if(!paused && state==='boss') fireMilk();
+  else if(!paused && state==='mining') fireCheeseThrow();
+});
+window.addEventListener('mouseup',()=>{ mouse.down=false; });
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('touchstart',e=>{
+  ac();
+  const t=e.changedTouches[0];
+  touchMove = canvasPos(t.clientX, t.clientY);
+  e.preventDefault();
+},{passive:false});
+canvas.addEventListener('touchmove',e=>{
+  const t=e.changedTouches[0];
+  touchMove = canvasPos(t.clientX, t.clientY);
+  e.preventDefault();
+},{passive:false});
+const touchEnd = e=>{ touchMove=null; };
+canvas.addEventListener('touchend',touchEnd);
+canvas.addEventListener('touchcancel',touchEnd);
+
+const fireOn = e=>{ e.preventDefault(); e.stopPropagation(); ac(); firingTouch=true; fireBtn.classList.add('on'); if(!paused && state==='boss') fireMilk(); else if(!paused && state==='mining') fireCheeseThrow(); };
+const fireOff = e=>{ if(e)e.preventDefault(); firingTouch=false; fireBtn.classList.remove('on'); };
+fireBtn.addEventListener('pointerdown',fireOn);
+fireBtn.addEventListener('pointerup',fireOff);
+fireBtn.addEventListener('pointerleave',fireOff);
+fireBtn.addEventListener('pointercancel',fireOff);
+
+/* ---------- COMBAT ---------- */
+function fireMilk(){
+  if(player.fireCd > 0) return;
+  player.fireCd = 0.24;
+  milkFired++;
+  // auto-aim at the boss (kid friendly!) with a tiny bit of spread
+  const ang = Math.atan2(boss.y-player.y, boss.x-player.x) + rand(-0.04,0.04);
+  milks.push({ x: player.x + Math.cos(ang)*30, y: player.y + Math.sin(ang)*26,
+               vx: Math.cos(ang)*540, vy: Math.sin(ang)*540, life: 1.6 });
+  SFX.shoot();
+}
+function bossThrow(){
+  const enraged = bossHP <= 50;
+  const base = Math.atan2(player.y-boss.y, player.x-boss.x);
+  const shots = enraged ? [-0.22, 0, 0.22] : [rand(-0.08,0.08)];
+  for(const off of shots){
+    const a = base + off;
+    const spd = enraged ? 350 : 315;
+    projectiles.push({ x: boss.x - 40, y: boss.y + 20, vx: Math.cos(a)*spd, vy: Math.sin(a)*spd, rot: Math.random()*6, life: 5 });
+  }
+  SFX.bossThrow();
+}
+/* YOUR cheese projectile (in the mine): throw cheese to mine from far away! */
+function fireCheeseThrow(){
+  if(state !== 'mining' || cheeseCd > 0) return;
+  cheeseCd = 0.32;
+  cheeseThrown++;
+  let ang;
+  if(mouse.active){
+    ang = Math.atan2(mouse.y-player.y, mouse.x-player.x);
+  } else {
+    // auto-aim at the nearest cheese block
+    let best=null, bd=1e12;
+    for(const b of blocks){
+      if(!b.active) continue;
+      const cx=b.x+CELL/2, cy=b.y+CELL/2, d=(cx-player.x)*(cx-player.x)+(cy-player.y)*(cy-player.y);
+      if(d<bd){ bd=d; best={x:cx,y:cy}; }
+    }
+    ang = best ? Math.atan2(best.y-player.y, best.x-player.x) : (player.face>0 ? 0 : Math.PI);
+  }
+  cheeseThrows.push({ x: player.x + Math.cos(ang)*30, y: player.y + Math.sin(ang)*26,
+                      vx: Math.cos(ang)*560, vy: Math.sin(ang)*560, rot: 0, life: 1.4 });
+  tone(620,0.08,'sine',0.08,300);
+}
+/* a Cheese Blaster fires projectile cheese at you (1 HP = dodge or die!) */
+function blasterShoot(b){
+  const ang = Math.atan2(player.y-b.y, player.x-b.x);
+  const spd = blasterShotSpeed();
+  mineShots.push({ x: b.x + Math.cos(ang)*34, y: b.y + Math.sin(ang)*34,
+                   vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd, rot: Math.random()*6, life: 6 });
+  SFX.bossThrow();
+}
+
+/* ---------- UPDATE ---------- */
+function movePlayer(dt){
+  let mx = 0, my = 0;
+  if(keys['w']||keys['arrowup']) my -= 1;
+  if(keys['s']||keys['arrowdown']) my += 1;
+  if(keys['a']||keys['arrowleft']) mx -= 1;
+  if(keys['d']||keys['arrowright']) mx += 1;
+  const pick = state==='mining' ? pickLevel() : null;
+  const speed = state==='boss' ? 275 : (pick ? pick.speed : 235);
+
+  if(mx===0 && my===0){
+    // hold mouse / drag to run toward it
+    const t = touchMove || (mouse.down ? mouse : null);
+    if(t){
+      const dx = t.x-player.x, dy = t.y-player.y;
+      const d = Math.hypot(dx,dy);
+      if(d > 18){ mx = dx/d; my = dy/d; }
+    }
+  } else {
+    const d = Math.hypot(mx,my); mx/=d; my/=d;
+  }
+  player.x = clamp(player.x + mx*speed*dt, 26, VW-26);
+  player.y = clamp(player.y + my*speed*dt, 26, VH-26);
+  if(mx !== 0) player.face = mx > 0 ? 1 : -1;
+  if(mx!==0 || my!==0) player.walkT += dt*10; else player.walkT = 0;
+}
+
+/* mine a single cheese block (used by pickaxe AND by thrown cheese projectiles) */
+function mineOneBlock(b, cx, cy){
+  if(!b.active) return false;
+  b.active = false;
+  b.respawnT = rand(2.2, 4.2);
+  const old = mined;
+  mined += b.value;
+  mineCombo++; mineComboT = 1.2;
+  for(const p of PICKS){
+    if(old < p.at && mined >= p.at && p.at>0){
+      showBanner('⛏️ UPGRADE: '+p.name.toUpperCase()+'!', 'Mines '+p.count+' blocks at once!');
+      say('⛏️ UPGRADE! '+p.name+' — mines '+p.count+' cheese at once!');
+      SFX.upgrade();
+    }
+  }
+  floaters.push({x:cx, y:cy-8, text:b.label, life:55, color: b.type==='cheese' ? '#fff3b0' : (b.type==='golden' ? '#ffd93d' : '#ff8cff'), size: b.type==='cheese'?16:21});
+  const crumbs = b.type==='cheese' ? 5 : 9;
+  for(let i=0;i<crumbs;i++) particles.push({x:cx, y:cy, vx:rand(-150,150), vy:rand(-170,60), life:rand(16,34), max:34, color: b.type==='rainbow' ? 'hsl('+(Math.random()*360)+',95%,65%)' : (b.type==='golden' ? '#ffb300' : '#ffd93d'), size:rand(2,4.5)});
+  if(b.type==='cheese') SFX.mine(mineCombo); else SFX.golden();
+  if(mined >= GOAL){
+    mined = Math.max(mined, GOAL);
+    mineShots = []; cheeseThrows = [];
+    updateHUD();
+    reachGoal();
+    return true;
+  }
+  return false;
+}
+
+function updateMining(dt){
+  movePlayer(dt);
+  if(player.invuln>0) player.invuln -= dt;
+  if(cheeseCd>0) cheeseCd -= dt;
+  if(firingTouch) fireCheeseThrow();
+  if(keys[' ']) fireCheeseThrow();
+  if(mineComboT>0){ mineComboT-=dt; if(mineComboT<=0) mineCombo=0; }
+  if(player.swing>0) player.swing -= dt*6;
+
+  // respawn cheese blocks so there's always more cheese!
+  for(const b of blocks){
+    if(!b.active){
+      b.respawnT -= dt;
+      if(b.respawnT <= 0){
+        const t = newBlockType();
+        b.type=t.type; b.value=t.value; b.label=t.label; b.active=true;
+      }
+    }
+  }
+
+  // auto-mine blocks near you
+  mineCd -= dt;
+  if(mineCd <= 0){
+    const pick = pickLevel();
+    const near = [];
+    for(const b of blocks){
+      if(!b.active) continue;
+      const cx=b.x+CELL/2, cy=b.y+CELL/2;
+      const d = Math.hypot(cx-player.x, cy-player.y);
+      if(d < pick.radius + CELL/2) near.push({b, d, cx, cy});
+    }
+    near.sort((a,b)=>a.d-b.d);
+    if(near.length){
+      mineCd = pick.cd;
+      player.swing = 1;
+      const hit = near.slice(0, pick.count);
+      for(const h of hit){
+        if(mineOneBlock(h.b, h.cx, h.cy)) return; // reached 1000!
+      }
+    } else {
+      mineCd = 0.03;
+    }
+  }
+
+  /* --- Cheese Blasters shoot projectile cheese at you (you have 1 HP!) --- */
+  for(const b of blasters){
+    b.x = b.homeX + Math.sin(time*0.7 + b.phase) * 26;
+    b.y = b.homeY + Math.cos(time*0.9 + b.phase) * 18;
+    if(b.stunT > 0){ b.stunT -= dt; continue; }
+    b.shootT -= dt;
+    if(b.shootT <= 0){
+      blasterShoot(b);
+      b.shootT = blasterInterval() * rand(0.9, 1.1);
+    }
+  }
+
+  /* --- enemy projectile cheese: dodge it, you only have 1 HP! --- */
+  for(let i=mineShots.length-1;i>=0;i--){
+    const p = mineShots[i];
+    p.x += p.vx*dt; p.y += p.vy*dt; p.rot += dt*8; p.life -= dt;
+    if(p.life<=0 || p.x<-40 || p.x>VW+40 || p.y<-40 || p.y>VH+40){
+      mineShots.splice(i,1); mineShotsDodged++; continue;
+    }
+    if(player.invuln<=0 && Math.hypot(p.x-player.x, p.y-player.y) < 32){
+      mineShots.splice(i,1);
+      playerHP = Math.max(0, playerHP - MINE_PROJECTILE_DAMAGE); // 1 - 1 = 0!
+      floaters.push({x:player.x, y:player.y-42, text:'-1 HP! KO!', life:70, color:'#ff6b6b', size:24});
+      miningDeath();
+      return;
+    }
+  }
+
+  /* --- YOUR thrown cheese projectiles --- */
+  for(let i=cheeseThrows.length-1;i>=0;i--){
+    const t = cheeseThrows[i];
+    t.x += t.vx*dt; t.y += t.vy*dt; t.rot += dt*10; t.life -= dt;
+    let used = false;
+    if(t.life<=0 || t.x<-30 || t.x>VW+30 || t.y<-30 || t.y>VH+30){ cheeseThrows.splice(i,1); continue; }
+    // blast enemy projectile cheese out of the air!
+    for(let j=mineShots.length-1;j>=0;j--){
+      if(Math.hypot(t.x-mineShots[j].x, t.y-mineShots[j].y) < 30){
+        particles.push({x:t.x,y:t.y,vx:0,vy:0,life:18,max:18,color:'#fff',size:5});
+        floaters.push({x:t.x, y:t.y-14, text:'💥 BLOCKED!', life:45, color:'#8be9ff', size:16});
+        mineShots.splice(j,1); mineShotsDodged++;
+        used = true; break;
+      }
+    }
+    if(used){ cheeseThrows.splice(i,1); continue; }
+    // stun a Cheese Blaster!
+    for(const b of blasters){
+      if(b.stunT<=0 && Math.hypot(t.x-b.x, t.y-b.y) < 40){
+        b.stunT = 5; b.shootT = blasterInterval();
+        floaters.push({x:b.x, y:b.y-34, text:'⭐ STUNNED!', life:60, color:'#8be9ff', size:18});
+        say('⭐ You stunned a Cheese Blaster with projectile cheese! It can\'t shoot for 5 seconds!');
+        used = true; break;
+      }
+    }
+    if(used){ cheeseThrows.splice(i,1); continue; }
+    // mine a cheese block from far away!
+    for(const b of blocks){
+      if(!b.active) continue;
+      if(t.x > b.x && t.x < b.x+CELL && t.y > b.y && t.y < b.y+CELL){
+        cheeseThrows.splice(i,1);
+        if(mineOneBlock(b, b.x+CELL/2, b.y+CELL/2)) return; // reached 1000!
+        used = true; break;
+      }
+    }
+    if(used) continue;
+  }
+  updateHUD();
+}
+
+function updateBoss(dt){
+  bossTime += dt;
+  movePlayer(dt);
+  if(player.fireCd>0) player.fireCd -= dt;
+  if(player.invuln>0) player.invuln -= dt;
+  if(firingTouch) fireMilk();
+  // hold SPACE to keep firing
+  if(keys[' '] && state==='boss') fireMilk();
+
+  // boss movement: floats around, faster when enraged (under 50 HP)
+  boss.wob += dt;
+  const enraged = bossHP <= 50;
+  const sp = enraged ? 1.5 : 1.0;
+  boss.x = 700 + Math.sin(bossTime*0.65*sp) * 190;
+  boss.y = 185 + Math.sin(bossTime*1.25*sp) * 95;
+  if(boss.flash>0) boss.flash -= dt*5;
+
+  // boss throws cheese projectiles at you: -100 HP each!
+  boss.shootT -= dt;
+  if(boss.shootT <= 0){
+    bossThrow();
+    boss.shootT = enraged ? rand(0.95, 1.25) : rand(1.25, 1.6);
+    if(enraged && Math.random()<0.35) showBanner('😡 CHEESE BOSS ENRAGED!', 'It throws 3 cheeses at once — DODGE!');
+  }
+
+  // your milk blasts
+  for(let i=milks.length-1;i>=0;i--){
+    const m = milks[i];
+    m.x += m.vx*dt; m.y += m.vy*dt; m.life -= dt;
+    if(m.life<=0 || m.x<-20 || m.x>VW+20 || m.y<-20 || m.y>VH+20){ milks.splice(i,1); continue; }
+    if(Math.hypot(m.x-boss.x, m.y-boss.y) < boss.radius){
+      milks.splice(i,1);
+      milkHit++;
+      bossHP = Math.max(0, bossHP - MILK_DAMAGE);
+      boss.flash = 1;
+      floaters.push({x:boss.x+rand(-30,30), y:boss.y-70, text:'-'+MILK_DAMAGE, life:50, color:'#8be9ff', size:22});
+      for(let k=0;k<7;k++) particles.push({x:m.x,y:m.y,vx:rand(-160,160),vy:rand(-160,160),life:rand(14,28),max:28,color:'#ffffff',size:rand(2,4)});
+      SFX.bossHit();
+      if(bossHP === 50) showBanner('🧀 BOSS AT 50 HP!', 'Halfway! But it is ANGRY now! 😡');
+      if(bossHP <= 0){ winGame(); return; }
+    }
+  }
+
+  // boss projectiles
+  for(let i=projectiles.length-1;i>=0;i--){
+    const p = projectiles[i];
+    p.x += p.vx*dt; p.y += p.vy*dt; p.rot += dt*7; p.life -= dt;
+    if(p.life<=0 || p.x<-30 || p.x>VW+30 || p.y<-30 || p.y>VH+30){ projectiles.splice(i,1); continue; }
+    if(player.invuln<=0 && Math.hypot(p.x-player.x, p.y-player.y) < 34){
+      projectiles.splice(i,1);
+      playerHP = Math.max(0, playerHP - BOSS_PROJECTILE_DAMAGE);
+      hitsTaken++;
+      player.invuln = 0.6;
+      shake = Math.max(shake, 11);
+      floaters.push({x:player.x, y:player.y-42, text:'-'+BOSS_PROJECTILE_DAMAGE+' HP!', life:70, color:'#ff6b6b', size:24});
+      for(let k=0;k<12;k++) particles.push({x:player.x,y:player.y,vx:rand(-210,210),vy:rand(-210,210),life:rand(16,32),max:32,color:'#ffd93d',size:rand(2,5)});
+      SFX.hurt();
+      if(playerHP > 0) say('💥 OUCH! -100 HP! You have '+playerHP+' / 2000 HP left — DODGE!');
+      if(playerHP <= 0){ loseGame(); return; }
+    }
+  }
+  updateHUD();
+}
+
+function update(dt){
+  time += dt; playTime += dt;
+  if(feedT>0){ feedT--; if(feedT===0) feed.textContent=''; }
+  if(shake>0){ shake*=0.88; if(shake<0.3) shake=0; }
+  particles = particles.filter(p=>{ p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=300*dt; p.life--; return p.life>0; });
+  floaters = floaters.filter(f=>{ f.y-=34*dt; f.life--; return f.life>0; });
+  if(state==='mining') updateMining(dt);
+  else if(state==='boss') updateBoss(dt);
+}
+
+function updateHUD(){
+  const maxHP = playerMaxHP();
+  hPhase.textContent = state==='menu' ? 'Menu' : state==='mining' ? '⛏️ Mining (1 HP!)' : state==='transform' ? '🐄 Transform!' : state==='boss' ? '👑 BOSS FIGHT!' : state==='win' ? '🏆 YOU WIN!' : state==='mineDead' ? '💥 KO! (1 HP)' : '💥 Try Again';
+  hMined.textContent = Math.min(mined, GOAL) + ' / ' + GOAL + (mined>GOAL ? ' (+'+(mined-GOAL)+')' : '');
+  hForm.textContent = isCow ? '🐄 COW!' : '🧍 Miner';
+  hPlayerHp.textContent = playerHP + ' / ' + maxHP + (isCow ? '' : ' (1 HIT = KO!)');
+  if(hShots) hShots.textContent = mineShotsDodged + ' dodged' + (cheeseThrown ? ' · 🧀 thrown: '+cheeseThrown : '');
+  hBossHp.textContent = bossHP + ' / ' + BOSS_MAX_HP;
+  hPick.textContent = isCow ? '🥛 Milk Blaster' : pickLevel().name + ' + 🧀 throw';
+  el('playerBarLabel').textContent = isCow ? '💚 YOU (COW)' : '❤️ YOU (MINER · 1 HP!)';
+  mineFill.style.width = clamp(mined/GOAL*100,0,100) + '%';
+  mineNum.textContent = Math.min(mined,GOAL) + ' / ' + GOAL;
+  playerFill.style.width = clamp(playerHP/maxHP*100,0,100) + '%';
+  playerFill.style.background = isCow ? 'linear-gradient(90deg,#22c55e,#7CFC00)' : 'linear-gradient(90deg,#ff3b3b,#ff8c42)';
+  playerNum.textContent = playerHP + ' / ' + maxHP;
+  bossFill.style.width = clamp(bossHP/BOSS_MAX_HP*100,0,100) + '%';
+  bossNum.textContent = bossHP + ' / ' + BOSS_MAX_HP;
+}
+
+/* ---------- RENDER ---------- */
+function drawCheeseBlock(b){
+  const x=b.x+3, y=b.y+3, w=CELL-6, h=CELL-6;
+  ctx.save();
+  let fill, edge;
+  if(b.type==='golden'){ fill='#ffb300'; edge='#9a6200'; }
+  else if(b.type==='rainbow'){ fill='hsl('+((time*90 + b.c*18 + b.r*10)%360)+',95%,62%)'; edge='#7a2a8a'; }
+  else { fill = ((b.c+b.r)%2===0) ? '#ffd93d' : '#ffcf2e'; edge='#c98f00'; }
+  ctx.fillStyle = fill;
+  ctx.strokeStyle = edge; ctx.lineWidth = 2;
+  ctx.beginPath();
+  if(ctx.roundRect) ctx.roundRect(x,y,w,h,8); else ctx.rect(x,y,w,h);
+  ctx.fill(); ctx.stroke();
+  // cheese holes
+  ctx.fillStyle = 'rgba(160,95,0,0.35)';
+  const hx = b.x+CELL/2, hy = b.y+CELL/2;
+  ctx.beginPath(); ctx.arc(hx-9, hy-7, 5, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(hx+10, hy+6, 6.5, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(hx+2, hy-13, 3.2, 0, 7); ctx.fill();
+  if(b.type==='golden'){
+    ctx.fillStyle='rgba(255,255,255,0.85)';
+    ctx.font='13px serif'; ctx.textAlign='center';
+    ctx.fillText('✨', hx-13, hy+16); ctx.fillText('✨', hx+14, hy-10);
+  }
+  if(b.type==='rainbow'){
+    ctx.font='15px serif'; ctx.textAlign='center';
+    ctx.fillText('🌈', hx, hy+6);
+  }
+  ctx.restore();
+}
+
+function drawMiner(){
+  const bob = player.walkT ? Math.sin(player.walkT)*3 : 0;
+  ctx.save();
+  ctx.translate(player.x, player.y+bob);
+  // mining radius hint
+  if(state==='mining'){
+    const pick = pickLevel();
+    ctx.save();
+    ctx.globalAlpha = 0.10 + Math.sin(time*4)*0.03;
+    ctx.fillStyle = '#ffd93d';
+    ctx.beginPath(); ctx.arc(0,-bob, pick.radius+CELL/2, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  if(player.invuln>0 && (state==='boss' || state==='mining') && ((time*10|0)%2===0)) ctx.globalAlpha = 0.45;
+  ctx.font = '44px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(isCow ? '🐄' : '🧑‍🌾', 0, 0);
+  if(!isCow){
+    // swinging pickaxe
+    const sw = player.swing>0 ? Math.sin(player.swing*Math.PI)*0.9 : 0.25;
+    ctx.save();
+    ctx.translate(player.face*20, -8);
+    ctx.rotate(player.face * (0.7 - sw));
+    ctx.font='26px serif';
+    ctx.fillText('⛏️', 0, 0);
+    ctx.restore();
+  } else {
+    ctx.font = '15px serif';
+    ctx.fillText('🐄', 0, -30+Math.sin(time*3)*2);
+  }
+  ctx.restore();
+  // 1 HP heart in the mine (before you're a cow!)
+  if(state==='mining'){
+    ctx.save();
+    ctx.font='bold 13px Arial'; ctx.textAlign='center';
+    ctx.lineWidth=4; ctx.strokeStyle='rgba(0,0,0,0.8)';
+    const label = player.invuln>0 ? '🛡️❤️ 1 HP' : '❤️ 1 HP!';
+    ctx.strokeText(label, player.x, player.y-38);
+    ctx.fillStyle = player.invuln>0 ? '#8be9ff' : '#ff6b6b';
+    ctx.fillText(label, player.x, player.y-38);
+    ctx.restore();
+  }
+  // name / HP mini bar in boss fight
+  if(state==='boss'){
+    ctx.save();
+    ctx.fillStyle='rgba(0,0,0,0.55)';
+    ctx.fillRect(player.x-42, player.y-52, 84, 10);
+    ctx.fillStyle = playerHP > 600 ? '#22c55e' : (playerHP > 200 ? '#ffd93d' : '#ff3b3b');
+    ctx.fillRect(player.x-41, player.y-51, 82 * clamp(playerHP/PLAYER_MAX_HP,0,1), 8);
+    ctx.font='bold 11px Arial'; ctx.textAlign='center'; ctx.fillStyle='#fff';
+    ctx.fillText('🐄 YOU '+playerHP, player.x, player.y-58);
+    ctx.restore();
+  }
+}
+
+function drawBlasters(){
+  for(const b of blasters){
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    // red warning aim line just before it fires — dodge!
+    if(b.stunT<=0 && b.shootT < 0.6 && state==='mining'){
+      ctx.save();
+      ctx.globalAlpha = 0.35 + Math.sin(time*18)*0.2;
+      ctx.strokeStyle = '#ff3b3b'; ctx.lineWidth = 3; ctx.setLineDash([8,8]);
+      ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(player.x-b.x, player.y-b.y); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.fillStyle='rgba(0,0,0,0.35)';
+    ctx.beginPath(); ctx.ellipse(0, 24, 26, 7, 0, 0, 7); ctx.fill();
+    ctx.font='42px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    if(b.stunT>0){ ctx.globalAlpha = 0.55; }
+    ctx.shadowColor = b.stunT>0 ? '#8be9ff' : '#ff3b3b';
+    ctx.shadowBlur = b.stunT>0 ? 6 : 14;
+    ctx.fillText('🧀', 0, 0);
+    ctx.shadowBlur = 0;
+    ctx.font='18px serif';
+    ctx.fillText(b.stunT>0 ? '⭐' : '😠', 0, -4);
+    ctx.font='bold 10px Arial'; ctx.fillStyle='#fff';
+    ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,0.8)';
+    const lbl = b.stunT>0 ? 'STUNNED' : 'BLASTER!';
+    ctx.strokeText(lbl, 0, 34); ctx.fillText(lbl, 0, 34);
+    ctx.restore();
+  }
+  // enemy projectile cheese (RED glow = danger, 1 hit = KO!)
+  for(const p of mineShots){
+    ctx.save();
+    ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+    ctx.font='32px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.shadowColor='#ff3b3b'; ctx.shadowBlur=16;
+    ctx.fillText('🧀', 0, 0);
+    ctx.restore();
+  }
+  // YOUR thrown cheese projectiles (BLUE glow = yours!)
+  for(const t of cheeseThrows){
+    ctx.save();
+    ctx.translate(t.x,t.y); ctx.rotate(t.rot);
+    ctx.font='24px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.shadowColor='#00c8ff'; ctx.shadowBlur=14;
+    ctx.fillText('🧀', 0, 0);
+    ctx.restore();
+  }
+}
+
+function drawBoss(){
+  ctx.save();
+  ctx.translate(boss.x, boss.y + Math.sin(boss.wob*2)*4);
+  const enraged = bossHP <= 50;
+  // shadow
+  ctx.fillStyle='rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.ellipse(0, 66, 62, 13, 0, 0, 7); ctx.fill();
+  // giant cheese body
+  ctx.font = '118px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  if(boss.flash>0){ ctx.globalAlpha = 0.65 + Math.sin(time*40)*0.3; }
+  ctx.fillText('🧀', 0, 0);
+  ctx.globalAlpha = 1;
+  // crown
+  ctx.font='44px serif';
+  ctx.fillText('👑', 0, -72 + Math.sin(time*2.5)*3);
+  // angry eyes
+  ctx.font='22px serif';
+  ctx.fillText(enraged ? '😡' : '😠', 0, -12);
+  ctx.restore();
+  // boss HP bar
+  ctx.save();
+  ctx.fillStyle='rgba(0,0,0,0.6)';
+  ctx.fillRect(boss.x-82, boss.y-118, 164, 16);
+  ctx.fillStyle = bossHP > 50 ? '#ff3b3b' : '#ff8c42';
+  ctx.fillRect(boss.x-80, boss.y-116, 160 * clamp(bossHP/BOSS_MAX_HP,0,1), 12);
+  ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.strokeRect(boss.x-82, boss.y-118, 164, 16);
+  ctx.font='bold 13px Arial'; ctx.textAlign='center'; ctx.fillStyle='#fff';
+  ctx.fillText('👑 CHEESE BOSS  '+bossHP+' / 100 HP', boss.x, boss.y-124);
+  ctx.restore();
+}
+
+function render(){
+  ctx.save();
+  let shx=0, shy=0;
+  if(shake>0){ shx=rand(-shake,shake)*0.6; shy=rand(-shake,shake)*0.6; }
+  ctx.translate(shx, shy);
+
+  if(state==='mining' || state==='transform' || state==='menu' || state==='mineDead'){
+    // underground cheese cave floor (mined-out dirt)
+    ctx.fillStyle = '#4a2f10';
+    ctx.fillRect(-20,-20,VW+40,VH+40);
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    for(let x=0;x<VW;x+=48) for(let y=GRID_Y;y<VH;y+=48){
+      if(((x/48)+(y/48))%2===0) ctx.fillRect(x,y,48,48);
+    }
+    // cheese blocks
+    for(const b of blocks) if(b.active) drawCheeseBlock(b);
+    if(state==='mining') drawBlasters();
+    // title strip
+    ctx.fillStyle='rgba(0,0,0,0.45)';
+    ctx.fillRect(0,0,VW,GRID_Y+2);
+    ctx.font='bold 13px Arial'; ctx.textAlign='center'; ctx.fillStyle='#ffd93d';
+    ctx.fillText('🧀 CHEESE MINE — mine '+GOAL+' blocks! ❤️ 1 HP! Dodge projectile cheese! Golden = +5 • Rainbow = +10 🧀', VW/2, 16);
+  } else {
+    // boss arena: cheesy floor
+    ctx.fillStyle = '#f7d774';
+    ctx.fillRect(-20,-20,VW+40,VH+40);
+    ctx.fillStyle = 'rgba(190,120,0,0.16)';
+    for(let x=0;x<VW;x+=60) for(let y=0;y<VH;y+=60){
+      if(((x/60)+(y/60))%2===0){ ctx.beginPath(); ctx.arc(x+30,y+30,13,0,7); ctx.fill(); }
+    }
+    ctx.strokeStyle='rgba(160,95,0,0.5)'; ctx.lineWidth=4;
+    ctx.strokeRect(8,8,VW-16,VH-16);
+    ctx.font='bold 14px Arial'; ctx.textAlign='center'; ctx.fillStyle='rgba(120,65,0,0.75)';
+    ctx.fillText('👑 CHEESE BOSS ARENA — dodge the flying cheese (-100 HP)! Blast it with milk! 🥛', VW/2, 26);
+    drawBoss();
+    // milk blasts
+    for(const m of milks){
+      ctx.save();
+      ctx.font='20px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('🥛', m.x, m.y);
+      ctx.restore();
+    }
+    // boss projectiles
+    for(const p of projectiles){
+      ctx.save();
+      ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+      ctx.font='30px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.shadowColor='#ff3b3b'; ctx.shadowBlur=12;
+      ctx.fillText('🧀', 0, 0);
+      ctx.restore();
+    }
+  }
+
+  // particles & floaters (both phases)
+  for(const p of particles){
+    ctx.save(); ctx.globalAlpha = Math.max(0, p.life/p.max);
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.size,0,7); ctx.fill();
+    ctx.restore();
+  }
+  ctx.save(); ctx.textAlign='center';
+  for(const f of floaters){
+    ctx.globalAlpha = Math.min(1, f.life/35);
+    ctx.font = '900 '+(f.size||16)+'px Arial';
+    ctx.lineWidth=4; ctx.strokeStyle='rgba(0,0,0,0.8)';
+    ctx.strokeText(f.text, f.x, f.y);
+    ctx.fillStyle = f.color;
+    ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.restore();
+
+  if(state!=='menu') drawMiner();
+
+  // hurt flash
+  if((state==='boss' || state==='mineDead') && player.invuln>0.35){
+    ctx.fillStyle='rgba(255,0,0,0.16)';
+    ctx.fillRect(-20,-20,VW+40,VH+40);
+  }
+  ctx.restore();
+
+  if(paused && (state==='mining'||state==='boss')){
+    ctx.fillStyle='rgba(0,0,0,0.55)'; ctx.fillRect(0,0,VW,VH);
+    ctx.font='900 44px Arial'; ctx.textAlign='center'; ctx.fillStyle='#ffd93d';
+    ctx.fillText('⏸ PAUSED', VW/2, VH/2);
+  }
+}
+
+/* ---------- LOOP ---------- */
+let last=0;
+function loop(ts){
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.033, (ts-last)/1000 || 0.016); last = ts;
+  if(!paused && state!=='menu') update(dt);
+  else { time += dt; }
+  render();
+}
+buildGrid();
+setupBlasters();
+updateHUD();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
