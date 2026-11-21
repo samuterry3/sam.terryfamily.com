@@ -107,14 +107,31 @@
   .statBox { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); border-radius: 12px; padding: 8px 16px; min-width: 110px; }
   .statBox b { display: block; font-size: 22px; color: #ffd93d; }
   .statBox span { font-size: 11px; color: #ffd9a8; font-weight: 700; letter-spacing: 1px; }
+  /* ===== NEW GAME banner at the very top of the game page ===== */
+  .new-game-top {
+    position: sticky; top: 0; z-index: 20;
+    width: calc(100% + 28px); margin: -14px -14px 10px;
+    padding: 12px 16px; text-align: center;
+    background: linear-gradient(90deg, #ff2e63, #ff8c42, #ff2e63);
+    background-size: 200% 100%;
+    animation: newGameSlide 2.5s linear infinite;
+    color: white; font-size: 1.3rem; font-weight: 900; letter-spacing: 0.4px;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.45);
+    box-shadow: 0 4px 22px rgba(0,0,0,0.55);
+  }
+  @keyframes newGameSlide { to { background-position: 200% 0; } }
+  .new-game-top small { display: block; font-size: 0.9rem; font-weight: 700; }
+  .new-game-top a { color: #ffe27a; }
 </style>
 </head>
 <body>
+<!-- NEW GAME banner: every new game gets one of these at the very top of its page: "[GAME NAME] — NEW GAME!" -->
+<div class="new-game-top">🧀 Cheese Miner — NEW GAME!<small>✅ You are playing the NEW GAME! Tell your friends to look for this banner!</small></div>
 <h1>🧀 CHEESE MINER 🐄</h1>
 <div class="subtitle">
   Mine <b>1,000 blocks of cheese</b> ⛏️🧀 → turn into a <b>COW</b> 🐄 → defeat the <b>CHEESE BOSS</b> 👑🧀!<br>
   ⚠️ Before you turn into a cow you have only <b style="color:#ff6b6b">1 HP</b> — one flying <b>projectile cheese</b> 🧀💥 and you're KO'd! Dodge the Cheese Blasters, or throw cheese back at them!<br>
-  Boss has <b>100 HP</b> ❤️ • You (the cow) have <b>2,000 HP</b> 💚 • Every boss projectile that hits you does <b style="color:#ff6b6b">-100 HP</b> — dodge them!
+  Boss has <b>100 HP</b> ❤️ • You (the cow) have <b>1,000 HP</b> 💚 • Every boss projectile that hits you does <b style="color:#ff6b6b">-100 HP</b> — dodge them!
 </div>
 
 <div id="hud">
@@ -158,14 +175,14 @@
       <div class="rule">1️⃣ Mine <b>1,000</b> cheese blocks 🧀</div>
       <div class="rule">❤️ You have only <b>1 HP</b> as a miner!</div>
       <div class="rule">🧀💥 Dodge the <b>projectile cheese</b>!</div>
-      <div class="rule">2️⃣ Turn into a <b>COW (2,000 HP)!</b> 🐄 MOO!</div>
+      <div class="rule">2️⃣ Turn into a <b>COW (1,000 HP)!</b> 🐄 MOO!</div>
       <div class="rule">3️⃣ Beat the <b>Cheese Boss (100 HP)</b> 👑</div>
     </div>
     <p>
       Walk into cheese to mine it — your pickaxe gets <b>EPIC upgrades</b> as you mine! 💛 Golden cheese = <b>+5</b>, 🌈 rainbow cheese = <b>+10</b>!<br>
       🧀💥 <b>Cheese Blasters</b> shoot <b>projectile cheese</b> at you in the mine! You have only <b style="color:#ff6b6b">1 HP</b>, so <b>one hit = KO</b> (you'll lose 50 cheese)! Watch for the red warning line, then <b>DODGE</b>!<br>
       🧀 Throw cheese back: <kbd>SPACE</kbd> / click throws a <b>cheese projectile</b> that mines blocks from far away, blasts enemy projectiles out of the air, and stuns Blasters!<br>
-      As a cow you get <b>2,000 HP</b> 💚 — blast the boss with <b>milk</b> 🥛 (each hit = <b>5 damage</b>). Boss projectiles hurt: <b style="color:#ff6b6b">-100 HP each hit!</b>
+      As a cow you get <b>1,000 HP</b> 💚 — blast the boss with <b>milk</b> 🥛 (each hit = <b>5 damage</b>). Boss projectiles hurt: <b style="color:#ff6b6b">-100 HP each hit!</b>
     </p>
     <button class="epic" id="btnPlay">▶ START MINING!</button>
     <p style="font-size:13px"><kbd>WASD</kbd>/<kbd>←↑↓→</kbd> move • hold <kbd>Mouse</kbd> to run to it • 📱 drag to move • <kbd>SPACE</kbd>/click = throw cheese (mine) or milk blast (cow) • 🧀/🥛 button on touch</p>
@@ -177,7 +194,7 @@
     <h2>🎉 1,000 CHEESE MINED! 🎉</h2>
     <p>You ate SO much cheese that something magical is happening...<br>You're turning into a... a...</p>
     <div style="font-size:44px; font-weight:900; color:#ffd93d; text-shadow:0 3px 0 #a35b00;">🐄 COW!!! MOOOO! 🐄</div>
-    <p>As a cow you now have <b style="color:#7CFC00">2,000 HP</b> (no more 1 HP!) 💚<br>Now go defeat the <b>👑 GIANT CHEESE BOSS (100 HP)</b>!<br>Blast it with milk 🥛 — and dodge its cheese projectiles (<b style="color:#ff6b6b">-100 HP</b> each)!</p>
+    <p>As a cow you now have <b style="color:#7CFC00">1,000 HP</b> (no more 1 HP!) 💚<br>Now go defeat the <b>👑 GIANT CHEESE BOSS (100 HP)</b>!<br>Blast it with milk 🥛 — and dodge its cheese projectiles (<b style="color:#ff6b6b">-100 HP</b> each)!</p>
     <button class="epic green" id="btnCow">🐄 TURN INTO A COW &amp; FIGHT!</button>
   </div>
 
@@ -204,9 +221,9 @@
   <div class="overlay hidden" id="deadBox">
     <div class="bigEmoji">💥🐄💥</div>
     <h2 style="color:#ff6b6b;">THE CHEESE BOSS GOT YOU!</h2>
-    <p id="deadText">Your 2,000 HP ran out!</p>
+    <p id="deadText">Your 1,000 HP ran out!</p>
     <div class="statRow" id="deadStats"></div>
-    <button class="epic red" id="btnRetryBoss">🐄 TRY THE BOSS AGAIN (back to 2000 HP!)</button>
+    <button class="epic red" id="btnRetryBoss">🐄 TRY THE BOSS AGAIN (back to 1000 HP!)</button>
     <button class="ghost" id="btnDeadRestart">↻ Start over from mining</button>
   </div>
 </div>
@@ -226,7 +243,7 @@
    Phase 1: mine 1000 cheese blocks (grid, auto-mine on touch,
             pickaxe upgrades at 100 / 250 / 500 / 750)
    Phase 2: turn into a COW
-   Phase 3: Cheese Boss (100 HP) vs Cow-You (2000 HP)
+   Phase 3: Cheese Boss (100 HP) vs Cow-You (1000 HP)
             boss projectiles = -100 HP per hit
             your milk blasts = 5 damage per hit (20 hits to win)
    ============================================================ */
@@ -242,7 +259,7 @@ const hPhase=el('hPhase'), hMined=el('hMined'), hForm=el('hForm'), hPlayerHp=el(
 
 const GOAL = 1000;
 const MINER_MAX_HP = 1;    // before you turn into a cow: only 1 HP!
-const PLAYER_MAX_HP = 2000; // as a cow: 2000 HP
+const PLAYER_MAX_HP = 1000; // as a cow: 1000 HP
 const BOSS_MAX_HP = 100;
 const BOSS_PROJECTILE_DAMAGE = 100; // boss hits the cow for -100 HP
 const MINE_PROJECTILE_DAMAGE = 1;   // a mine projectile takes your only 1 HP = KO!
@@ -435,7 +452,7 @@ function reachGoal(){
 }
 function startBoss(){
   isCow = true;
-  playerHP = PLAYER_MAX_HP;   // fresh 2000 HP for the boss fight
+  playerHP = PLAYER_MAX_HP;   // fresh 1000 HP for the boss fight
   bossHP = BOSS_MAX_HP;       // boss: 100 HP
   hitsTaken = 0; milkFired = 0; milkHit = 0;
   bossTime = 0;
@@ -448,13 +465,13 @@ function startBoss(){
   fireBtn.style.display = 'flex';
   SFX.moo();
   showBanner('🐄 MOOOO! YOU ARE A COW!', 'Blast the Cheese Boss with milk! 🥛 SPACE / click!');
-  say('🐄 You are a COW with 2000 HP! 🥛 SPACE = milk blast (5 dmg) — dodge boss cheese (-100 HP)!');
+  say('🐄 You are a COW with 1000 HP! 🥛 SPACE = milk blast (5 dmg) — dodge boss cheese (-100 HP)!');
   updateHUD();
 }
 function retryBoss(){
   // back into the boss fight as a cow, full HP, boss back to 100
   startBoss();
-  say('🐄 Back in the fight! 2000 HP vs Boss 100 HP — you got this!');
+  say('🐄 Back in the fight! 1000 HP vs Boss 100 HP — you got this!');
 }
 function winGame(){
   state = 'win';
@@ -467,7 +484,7 @@ function winGame(){
   const secs = Math.floor(playTime), mm = Math.floor(secs/60), ss = String(secs%60).padStart(2,'0');
   el('winStats').innerHTML =
     '<div class="statBox"><b>'+mined+'</b><span>CHEESE MINED</span></div>'+
-    '<div class="statBox"><b>'+playerHP+' / 2000</b><span>COW HP LEFT</span></div>'+
+    '<div class="statBox"><b>'+playerHP+' / 1000</b><span>COW HP LEFT</span></div>'+
     '<div class="statBox"><b>'+mineShotsDodged+'</b><span>🧀 PROJECTILES DODGED (1 HP!)</span></div>'+
     '<div class="statBox"><b>'+hitsTaken+'</b><span>BOSS HITS TAKEN (-100 EACH)</span></div>'+
     '<div class="statBox"><b>'+mm+':'+ss+'</b><span>TIME</span></div>';
@@ -480,7 +497,7 @@ function loseGame(){
   fireBtn.style.display = 'none';
   deadBox.classList.remove('hidden');
   SFX.lose();
-  el('deadText').innerHTML = 'The Cheese Boss threw cheese at you <b>'+hitsTaken+' times</b> x <b style="color:#ff6b6b">-100 HP</b> = your 2,000 HP ran out!';
+  el('deadText').innerHTML = 'The Cheese Boss threw cheese at you <b>'+hitsTaken+' times</b> x <b style="color:#ff6b6b">-100 HP</b> = your 1,000 HP ran out!';
   const secs = Math.floor(bossTime), mm = Math.floor(secs/60), ss = String(secs%60).padStart(2,'0');
   el('deadStats').innerHTML =
     '<div class="statBox"><b>'+bossHP+' / 100</b><span>BOSS HP LEFT</span></div>'+
@@ -844,7 +861,7 @@ function updateBoss(dt){
       floaters.push({x:player.x, y:player.y-42, text:'-'+BOSS_PROJECTILE_DAMAGE+' HP!', life:70, color:'#ff6b6b', size:24});
       for(let k=0;k<12;k++) particles.push({x:player.x,y:player.y,vx:rand(-210,210),vy:rand(-210,210),life:rand(16,32),max:32,color:'#ffd93d',size:rand(2,5)});
       SFX.hurt();
-      if(playerHP > 0) say('💥 OUCH! -100 HP! You have '+playerHP+' / 2000 HP left — DODGE!');
+      if(playerHP > 0) say('💥 OUCH! -100 HP! You have '+playerHP+' / 1000 HP left — DODGE!');
       if(playerHP <= 0){ loseGame(); return; }
     }
   }

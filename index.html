@@ -192,9 +192,53 @@
             border: 3px solid #ffd93d;
             box-shadow: 0 0 30px rgba(255, 183, 0, 0.55), 0 4px 30px rgba(0,0,0,0.5);
         }
+
+        /* ===== NEW GAME banner (always at the very top for the newest game) ===== */
+        .new-game-top {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            width: 100%;
+            padding: 12px 16px;
+            text-align: center;
+            background: linear-gradient(90deg, #ff2e63, #ff8c42, #ff2e63);
+            background-size: 200% 100%;
+            animation: newGameSlide 2.5s linear infinite;
+            color: white;
+            font-size: 1.3rem;
+            font-weight: 900;
+            letter-spacing: 0.4px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.45);
+            box-shadow: 0 4px 22px rgba(0,0,0,0.55);
+        }
+        @keyframes newGameSlide { to { background-position: 200% 0; } }
+        .new-game-top a {
+            display: inline-block;
+            margin-left: 10px;
+            padding: 5px 16px;
+            background: white;
+            color: #d10047;
+            border-radius: 999px;
+            text-decoration: none;
+            font-size: 1.05rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.35);
+        }
+        .new-game-top a:hover { transform: scale(1.05); }
     </style>
 </head>
 <body>
+    <!--
+      ============================================================
+      RULE FOR EVERY NEW GAME (do this every time a new game is made):
+      1. Update the banner below: change it to "[NEW GAME NAME] — NEW GAME!"
+         and point its Play link at the new game's page.
+      2. Put the new game's card FIRST in the games grid and add "— NEW GAME!" to its title.
+      3. Remove "NEW GAME!" from the previous game's card/title.
+      4. Add this same top banner to the new game's own page, so anyone
+         opening the game directly also sees "[GAME NAME] — NEW GAME!"
+      ============================================================
+    -->
+    <div class="new-game-top">🧀 Cheese Miner — NEW GAME! <a href="./cheese-game.html?v=2" target="_self">▶ Play Now!</a></div>
     <div id="led-bg" aria-hidden="true"><div class="led-layer layer-glow"></div><div class="led-layer"></div><div class="led-layer layer2"></div></div>
     <div id="nacho-bg" aria-hidden="true">
         <span class="nacho" style="left:5%; font-size:136px; animation-duration:14s; animation-delay:0s;">🌮</span>
@@ -214,14 +258,14 @@
     </div>
     <div class="container">
         <h1>Welcome to Taco Jalapeño Cheese, Games!</h1>
-        <a class="featured-cheese" href="./cheese-game.html?v=2" target="_self">🧀 NEW! PLAY CHEESE MINER 🐄 — CLICK HERE! 🧀<small>Mine 1,000 cheese with only 1 HP, dodge projectile cheese, turn into a cow (2,000 HP) and beat the 100 HP Cheese Boss!</small></a>
+        <a class="featured-cheese" href="./cheese-game.html?v=2" target="_self">🧀 Cheese Miner — NEW GAME! 🐄 CLICK HERE TO PLAY! 🧀<small>Mine 1,000 cheese with only 1 HP, dodge projectile cheese, turn into a cow (1,000 HP) and beat the 100 HP Cheese Boss!</small></a>
         <div class="games-grid">
             <div class="game-card featured-card">
-                <h2 class="game-title">🧀 Cheese Miner 🐄 ⭐ NEW!</h2>
+                <h2 class="game-title">🧀 Cheese Miner 🐄 — NEW GAME!</h2>
                 <p class="game-description">
                     SUPER CHEESY! Mine 1,000 blocks of cheese, turn into a COW, then defeat the Giant Cheese Boss!
                     ⚠️ As a miner you have only 1 HP — dodge the flying projectile cheese from the Cheese Blasters, or throw cheese back!
-                    As a cow you get 2,000 HP vs the boss's 100 HP, but every boss projectile does -100 HP. Dodge &amp; blast milk! 🥛
+                    As a cow you get 1,000 HP vs the boss's 100 HP, but every boss projectile does -100 HP. Dodge &amp; blast milk! 🥛
                 </p>
                 <a href="./cheese-game.html?v=2" class="game-button" target="_self">Play Now</a>
             </div>
