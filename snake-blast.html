@@ -427,6 +427,7 @@ function addChat(name,color,text,cls){
 function addChatSys(text){ addChat(null,null,text,'sys'); }
 function botSay(s,text,force){
   if(!s||s.isPlayer||s.isGhost) return;
+  if(net.mode==='online') return;   // online play: bots don't chat at all, only real players do
   const now=performance.now();
   if(!force && now-lastBotChatAt<2600) return;
   lastBotChatAt=now;
@@ -627,7 +628,7 @@ function sanitizeRoom(v){ return String(v||'').toUpperCase().replace(/[^A-Z0-9_-
 function updateChatStatus(){
   if(net.mode!=='online'){ chatStatusEl.textContent='🤖 Offline bots'; return; }
   const n=ghosts.filter(g=>g.alive).length+1;
-  chatStatusEl.textContent=net.connected?('🌐 Room '+net.room+' • '+n+' playing'):('🌐 Room '+net.room+' • connecting…');
+  chatStatusEl.textContent=net.connected?('🌐 Room '+net.room+' • '+n+' playing • bots muted'):('🌐 Room '+net.room+' • connecting…');
 }
 function setMode(m){
   net.mode=(m==='online')?'online':'offline';
