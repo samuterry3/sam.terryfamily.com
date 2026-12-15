@@ -445,6 +445,14 @@ function botIdleChat(){
     }, rand(900,2400));
     return;
   }
+  // sometimes a bot starts a conversation with YOU — answer it and it continues
+  const me0=snakes[myId];
+  if(me0&&me0.alive&&Math.random()<0.18){
+    const s0=pick(bots);
+    botSay(s0,pick(['hey '+me0.name,'yo '+me0.name,me0.name+' u alive??','hey '+me0.name+' saw u over there','yo '+me0.name+' hi']),true);
+    convo.speaker=s0; convo.topic='hello'; convo.until=performance.now()+15000;
+    return;
+  }
   const s=pick(bots), me=snakes[myId];
   let line;
   if(me&&me.alive&&s.segs.length>me.segs.length+60) line=pick(['im bigger than u now 👀','coming thru dont test me','big snake behavior rn']);
@@ -453,26 +461,131 @@ function botIdleChat(){
   else line=pick(BOT_CHAT_LINES);
   botSay(s,line,true);
 }
+/* Conversation memory: bots remember who they are talking to (and for how
+   long), so a chat can go back and forth instead of one-off replies. */
+let convo={speaker:null,topic:null,until:0,turns:0};
+const FOLLOW_UPS=['wbu?','what about u?','u?','how bout u?','thoughts?','u agree or nah?','what do u think?'];
+const BOT_CHIME_LINES=['fr tho','^ this guy gets it','wait thats so real','lmao facts','ok cosigning that','nah bc same'];
+function aliveBots(){ return snakes.filter(s=>s.alive&&!s.isPlayer); }
+function personaBot(name){
+  let i=name?BOT_NAMES.indexOf(name):-1;
+  if(i<0) i=(Math.random()*BOT_NAMES.length)|0;
+  return {name:BOT_NAMES[i], color:BOT_COLORS[i%BOT_COLORS.length], isPlayer:false, isGhost:false, alive:true};
+}
+function pickBotSpeaker(directName){
+  const bots=aliveBots();
+  if(directName){
+    const named=bots.find(b=>b.name.toLowerCase()===directName);
+    if(named) return named;
+    if(!bots.length) return personaBot(directName.charAt(0).toUpperCase()+directName.slice(1));
+  }
+  const now=performance.now();
+  if(convo.speaker&&now<convo.until&&bots.indexOf(convo.speaker)>=0&&Math.random()<0.8) return convo.speaker;
+  if(bots.length){
+    const me=snakes[myId];
+    if(me&&me.alive&&Math.random()<0.65){
+      let best=null,bd=Infinity;
+      for(const b of bots){ const d=dist2(me.x,me.y,b.x,b.y); if(d<bd){ bd=d; best=b; } }
+      if(best) return best;
+    }
+    return pick(bots);
+  }
+  return personaBot(null);   // menu/dead screen: chat with a bot persona anyway
+}
+const CHAT_STOP={the:1,a:1,an:1,and:1,or:1,but:1,if:1,it:1,its:1,is:1,are:1,was:1,were:1,i:1,u:1,you:1,your:1,my:1,me:1,we:1,he:1,she:1,they:1,this:1,that:1,do:1,does:1,did:1,can:1,could:1,would:1,will:1,just:1,so:1,very:1,really:1,what:1,when:1,where:1,why:1,how:1,yeah:1,yep:1,yup:1,yes:1,lol:1};
+function contentWords(t){
+  return t.replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>2&&!CHAT_STOP[w]);
+}
+function buildBotReply(t,raw,sp){
+  const words=contentWords(t);
+  const echo=words.length?pick(words):'';
+  if(/(your name|ur name|whats your name|what is your name)/.test(t))
+    return {topic:'name', follow:'whats urs?', line:pick(['im '+sp.name+' lol','they call me '+sp.name,'im '+sp.name])};
+  if(/(fav|favorite|favourite).*(color|colour)/.test(t)||/(color|colour).*(fav|favorite|favourite)/.test(t))
+    return {topic:'color', line:pick(['red obviously','green like a real snake','whatever is loudest tbh'])};
+  const likeM=t.match(/\b(like|love|hate)\b\s+(.+)/);
+  if(likeM){
+    let obj=likeM[2].replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).filter(Boolean).slice(0,4).join(' ');
+    obj=obj.replace(/^(so|very|really|the)\s+/,'');
+    if(obj){
+      if(likeM[1]==='hate') return {topic:'hate', line:pick(['valid honestly','fair, '+obj+' is kinda the worst',obj+' haters rise up lol','cant argue with that'])};
+      return {topic:'like', follow:'do u actually love it or...', line:pick([obj+' mentioned lets go',obj+'?? ok i respect it',obj+' is goated ngl','wait '+obj+' actually based'])};
+    }
+  }
+  if(/\bhow\b/.test(t)){
+    if(/big|grow|long|length/.test(t)) return {topic:'big', follow:'u big yet?', line:pick(['eat every pellet u see lol','just dont die and eat everything','stay away from bodies and vacuum up pellets'])};
+    if(/turn|steer|control|move/.test(t)) return {topic:'turn', line:pick(['turn early lol','u just gotta turn sharper lol','plan ur turn before u get there'])};
+    if(/boost|fast|speed/.test(t)) return {topic:'boost', line:pick(['hold space / click and pray','boost + pray honestly','hold boost and dont hit anything'])};
+    if(/die|kill|blast|win|beat/.test(t)) return {topic:'skill', line:pick(['make THEM hit ur body lol','cut them off near the head','stay big and scary'])};
+    return {topic:'how', line:pick(['idk honestly','u just gotta commit lol','boost + pray'])};
+  }
+  if(/why/.test(t)) return {topic:'why', line:pick(['idk man','because snakes lol','thats just how this game is'])};
+  if(/when/.test(t)) return {topic:'when', line:pick(['soon hopefully','like in 2 secs probably','when u least expect it'])};
+  if(/where/.test(t)) return {topic:'where', line:pick(['everywhere lol this whole arena','right there actually','round and round'])};
+  if(/(cheese|pizza|taco|burrito|burger|food|hungry|snack)/.test(t))
+    return {topic:'food', follow:'what food u like?', line:pick([echo+' mentioned lets go','im always hungry in this game lol','food talk in the arena is crazy','im never not hungry ngl'])};
+  if(/(school|homework|class|teacher)/.test(t))
+    return {topic:'school', line:pick(['school is just a waiting room for snake blast','homework? in THIS economy','i feel u on school fr'])};
+  if(/(dog|cat|pet|puppy|kitten)/.test(t))
+    return {topic:'pet', line:pick([echo+' mentioned lets go','pets > pellets honestly','my snake is basically my pet'])};
+  if(/(minecraft|roblox|fortnite|gaming|this game|snake blast)/.test(t))
+    return {topic:'game', line:pick([echo+' mentioned lets go','this game is literally my whole personality rn','best game on here and its not close'])};
+  if(/(lag|laggy|glitch|froze|freeze|frozen)/.test(t))
+    return {topic:'lag', line:pick(['lag is actually the final boss','same my snake just stops sometimes','laggy death = doesnt count'])};
+  if(/wall/.test(t))
+    return {topic:'wall', follow:'u hit it yet lol', line:pick(['the red wall has beef with everyone','wall deaths dont count (they do)','i hit it once and it changed me'])};
+  if(/(team|1v1|race|versus|battle|fight)/.test(t))
+    return {topic:'team', line:pick(['team?? 👀','bet say less','race u to the pellets','1v1 me (jk dont)'])};
+  if(/(skin|color|colour)/.test(t))
+    return {topic:'skin', line:pick(['my color is my personality honestly','skins win games (they dont)','the louder the better'])};
+  if(/(die|died|dead|blast|killed|kill|win|won|lose|lost)/.test(t))
+    return {topic:'fight', line:pick(['make THEM hit u lol','get em with the body block','dying is just a pellet donation in disguise','gg next life'])};
+  if(/(big|huge|small|tiny|long|grow)/.test(t))
+    return {topic:'size', follow:'u big yet?', line:pick(['big snake behavior rn','small but dangerous','grow now ask questions later'])};
+  if(/(boost|fast|speed|slow)/.test(t))
+    return {topic:'speed', line:pick(['boost gang','fast = fun until it isnt','speed is life'])};
+  if(/(help|stuck|trapped)/.test(t))
+    return {topic:'help', line:pick(['run 😭','boost away from the wall!!','dont cross in front of anyone'])};
+  if(/\b(hi|hello|hey|yo|sup|hiya)\b/.test(t))
+    return {topic:'hello', line:pick(['hey','yo whats up','hi hi','hellooo','sup'])};
+  if(t.includes('bye')) return {topic:'bye', line:pick(['bye 👋','later','cya dont die lol'])};
+  if(/\bgg\b/.test(t)) return {topic:'gg', line:pick(['gg','gg wp','ggs all round'])};
+  if(t.includes('thank')) return {topic:'thanks', line:pick(['np np','anytime','ur welcome lol'])};
+  if(t.includes('sorry')) return {topic:'sorry', line:pick(['ur good','all good dw','np np'])};
+  if(/lol|lmao|haha/.test(t)) return {topic:'laugh', line:pick(['lol fr','😂','lmao real','nah bc 💀'])};
+  if(/\b(yeah|yep|yup|yes|true|same|exactly|agree|fr)\b/.test(t))
+    return {topic:convo.topic||'agree', line:pick(['fr tho','see i knew it','told u lol','exactly','big facts','W take'])};
+  if(/\b(no|nope|nah|idk|maybe|not really)\b/.test(t))
+    return {topic:convo.topic||'neg', line:pick(['valid honestly','fair enough','cant argue with that','lol ok'])};
+  if(raw.endsWith('?')&&echo)
+    return {topic:'question', line:pick([echo+'?? good question tbh','honestly '+echo+' is a mystery','ask a bigger snake about '+echo])};
+  if(echo)
+    return {topic:'echo', line:pick([echo+' real ones know',echo+'?? say less','ok '+echo+' mentioned 👀','wait '+echo+' tho'])};
+  return {topic:'generic', line:pick(['lol','fr tho','real','same tbh','ok wait','thats crazy'])};
+}
 function botReplyToHuman(text){
-  const t=String(text||'').toLowerCase();
-  let pool;
-  if(/\b(hi|hello|hey|yo)\b/.test(t)) pool=['hey','yo whats up','hi hi','hellooo','sup'];
-  else if(t.includes('bye')) pool=['bye 👋','later','cya dont die lol'];
-  else if(t.includes('gg')) pool=['gg','gg wp','ggs all round'];
-  else if(t.includes('lol')) pool=['lol fr','😂','lmao'];
-  else if(t.includes('sorry')) pool=['ur good','all good dw','np np'];
-  else if(t.includes('team')) pool=['team?? 👀','bet. team mode','team against who lol'];
-  else if(t.includes('big')||t.includes('grow')) pool=['just keep eating pellets lol','become the problem','big = scary = good'];
-  else if(t.includes('kill')||t.includes('blast')) pool=['make THEM hit u lol','cut them off with ur tail','get em with the body block'];
-  else if(t.includes('how')) pool=['idk honestly','u just gotta turn sharper lol','boost + pray'];
-  else if(t.includes('help')) pool=['run 😭','boost away from the wall!!','dont cross in front of anyone'];
-  else if(t.includes('?')) pool=['idk','maybe??','good question lol','ask someone bigger than u'];
-  else pool=['lol','fr tho','real','💀','wait actually thats so true','same tbh','ok wait','thats crazy','nah bc same','lmao yes'];
+  const raw=String(text||'').trim();
+  if(!raw) return;
+  const t=raw.toLowerCase();
+  const directM=t.match(new RegExp('\\b('+BOT_NAMES.join('|').toLowerCase()+')\\b'));
+  const directName=directM?directM[1]:null;
   setTimeout(()=>{
-    if(state!=='play') return;
-    const bots=snakes.filter(s=>s.alive&&!s.isPlayer);
-    if(bots.length) botSay(pick(bots),pick(pool),true);
-  }, rand(600,1400));
+    const sp=pickBotSpeaker(directName);
+    const built=buildBotReply(t,raw,sp);
+    let line=built.line;
+    if(line.indexOf('?')<0&&Math.random()<0.45) line+=' '+(built.follow||pick(FOLLOW_UPS));
+    botSay(sp,line,true);
+    convo.speaker=sp; convo.topic=built.topic; convo.until=performance.now()+20000; convo.turns++;
+    // sometimes a second bot chimes into the conversation
+    if(Math.random()<0.3){
+      setTimeout(()=>{
+        const others=aliveBots().filter(b=>b.name!==sp.name);
+        const other=others.length?pick(others):personaBot(null);
+        if(other.name===sp.name) return;
+        botSay(other,pick(BOT_CHIME_LINES),true);
+      }, rand(1200,2600));
+    }
+  }, rand(500,1200));
 }
 function sendChatMessage(text){
   const t=String(text||'').trim().slice(0,120);
