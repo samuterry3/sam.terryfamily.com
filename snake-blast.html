@@ -110,6 +110,8 @@
   #chatStatus { font-weight: 600; color: #bfe8c8; font-size: 11px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #chatToggle { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.25);
     border-radius: 8px; width: 24px; height: 22px; cursor: pointer; font-weight: 900; line-height: 1; }
+  #botChatToggle { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.25);
+    border-radius: 8px; height: 22px; padding: 0 8px; cursor: pointer; font-weight: 800; font-size: 11px; white-space: nowrap; }
   #chatMsgs { flex: 1; min-height: 0; overflow-y: auto; padding: 7px 9px; display: flex; flex-direction: column; gap: 3px; }
   #chatMsgs .msg { line-height: 1.35; word-break: break-word; }
   #chatMsgs .who { font-weight: 900; }
@@ -205,7 +207,7 @@
 </div>
 </div>
 <div id="chatBox">
-  <div id="chatHead">💬 Chat <span id="chatStatus">🤖 Offline bots</span><button id="chatToggle" type="button" title="Hide/show chat">–</button></div>
+    <div id="chatHead">💬 Chat <span id="chatStatus">🤖 Offline bots</span><button id="botChatToggle" type="button" title="Bots chat on/off (always off in Online)">🤖 on</button><button id="chatToggle" type="button" title="Hide/show chat">–</button></div>
   <div id="chatMsgs"></div>
   <form id="chatForm"><input id="chatInput" maxlength="120" placeholder="Message… then Enter" autocomplete="off"><button type="submit">Send</button></form>
 </div>
@@ -427,13 +429,14 @@ function addChat(name,color,text,cls){
 function addChatSys(text){ addChat(null,null,text,'sys'); }
 function botSay(s,text,force){
   if(!s||s.isPlayer||s.isGhost) return;
-  if(net.mode==='online') return;   // online play: bots don't chat at all, only real players do
+  if(net.mode==='online'||!net.botChat) return;   // online play (or 🤖 toggle off): bots don't chat, only real players do
   const now=performance.now();
   if(!force && now-lastBotChatAt<2600) return;
   lastBotChatAt=now;
   addChat(s.name,s.color,text);
 }
 function botIdleChat(){
+  if(net.mode==='online'||!net.botChat) return;
   const bots=snakes.filter(s=>s.alive&&!s.isPlayer);
   if(!bots.length) return;
   // sometimes two bots just talk to each other, like real players do
@@ -568,6 +571,7 @@ function buildBotReply(t,raw,sp){
   return {topic:'generic', line:pick(['lol','fr tho','real','same tbh','ok wait','thats crazy'])};
 }
 function botReplyToHuman(text){
+  if(net.mode==='online'||!net.botChat) return;
   const raw=String(text||'').trim();
   if(!raw) return;
   const t=raw.toLowerCase();
@@ -620,7 +624,8 @@ const net={
   mode:(localStorage.getItem('snakeBlastMode')==='online')?'online':'offline',
   room:'', _room:'',
   id:'p'+Math.random().toString(36).slice(2,9)+Date.now().toString(36),
-  client:null, connected:false, session:0, chatTopic:'', stateTopic:''
+  client:null, connected:false, session:0, chatTopic:'', stateTopic:'',
+  botChat:true   // bots may chat offline; forced off (and toggle locked) while online
 };
 const mqttBrokers=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 let netStateT=0;
@@ -630,16 +635,41 @@ function updateChatStatus(){
   const n=ghosts.filter(g=>g.alive).length+1;
   chatStatusEl.textContent=net.connected?('🌐 Room '+net.room+' • '+n+' playing • bots muted'):('🌐 Room '+net.room+' • connecting…');
 }
+function clearChatLog(){
+  chatMsgsEl.innerHTML='';
+  if(chatMsgsEl.children) chatMsgsEl.children.length=0;
+  convo.speaker=null; convo.until=0; convo.topic=null;
+}
+function updateBotChatToggle(){
+  const b=el('botChatToggle'); if(!b) return;
+  b.textContent=net.mode==='online'?'🤖 muted':(net.botChat?'🤖 on':'🤖 off');
+  b.title=net.mode==='online'?'Bots can\'t chat in Online play':'Toggle bot chat on/off';
+}
 function setMode(m){
+  const prev=net.mode;
   net.mode=(m==='online')?'online':'offline';
   try{ localStorage.setItem('snakeBlastMode',net.mode); }catch(e){}
+  if(net.mode==='online'){
+    net.botChat=false;
+    if(prev!=='online') clearChatLog();   // drop stale offline bot chatter so it can't look like bots still talk online
+  } else {
+    net.botChat=true;
+  }
   el('modeOfflineBtn').className='skinBtn'+(net.mode==='offline'?' sel':'');
   el('modeOnlineBtn').className='skinBtn'+(net.mode==='online'?' sel':'');
   el('roomRow').style.display=(net.mode==='online')?'flex':'none';
   updateChatStatus();
+  updateBotChatToggle();
 }
 el('modeOfflineBtn').addEventListener('click',()=>{ ac(); setMode('offline'); });
 el('modeOnlineBtn').addEventListener('click',()=>{ ac(); setMode('online'); });
+el('botChatToggle').addEventListener('click',()=>{
+  ac();
+  if(net.mode==='online'){ updateBotChatToggle(); addChatSys('🤖 Bots can\'t chat in Online play'); return; }
+  net.botChat=!net.botChat;
+  updateBotChatToggle();
+  addChatSys(net.botChat?'🤖 Bot chat ON':'🤖 Bot chat OFF — bots won\'t message');
+});
 function buildStateMsg(){
   const me=snakes[myId]; if(!me) return null;
   return { v:1, kind:'state', peer:net.id, name:playerName,
