@@ -179,7 +179,7 @@
   <div id="joyBase"><div id="joyKnob"></div></div>
   <div id="boostBtn">⚡</div>
   <div id="grabBtn">🤲 GRAB (Q)</div>
-  <div id="trackBtn">📍 HOLD<br>TRACK</div>
+  <div id="trackBtn">📍 TRACK<br>10 sec</div>
   <div id="menu">
     <h2>🐍 SNAKE BLAST 💥</h2>
     <p>
@@ -335,8 +335,9 @@ let snakes = [], foods = [], orbs = [], particles = [], floaters = [];
 let ghosts = [], ghostByPeer = new Map();   // remote online players, rebuilt locally
 let teamKills = {blue:0, red:0};             // team mode score
 let goldenNextT = 22, goldenActive = null;   // ✨ golden snake timer/state
-let goldenCatches = 0, goldenRespawnT = 0, goldenSnakeRef = null, grabCooldown = 0, grabAnimT = 0, trackerHeld = false;
-function trackerOn(){ return !!(keys['delete']||keys['del']||trackerHeld); }
+let goldenCatches = 0, goldenRespawnT = 0, goldenSnakeRef = null, grabCooldown = 0, grabAnimT = 0, trackerUntil = 0;
+function activateTracking(){ trackerUntil=performance.now()+10000; }   // press W: track the golden snake for 10 seconds
+function trackerOn(){ return performance.now()<trackerUntil; }
 let cam = { x: 0, y: 0, zoom: 1 };
 let time = 0, feedT = 0, shake = 0, playTime = 0, frameNo = 0;
 let myId = 0;
@@ -1226,7 +1227,7 @@ function startGame(){
   if(net.mode==='golden'){ say('🧍 You are the only person! Chase ✨ Golden Snake and press Q to grab it!'); addChatSys('🧍 Golden Snake: get close, then press Q (or tap GRAB) to catch it!'); }
   { const gb=el('grabBtn'); if(gb){ if(net.mode==='golden') gb.classList.add('show'); else gb.classList.remove('show'); } }
   { const tb=el('trackBtn'); if(tb){ if(net.mode==='golden') tb.classList.add('show'); else tb.classList.remove('show'); } }
-  trackerHeld=false;
+  trackerUntil=0;
   SFX.kill();
   botIdleT=rand(5,9);
   goldenNextT=(net.mode==='golden')?4:rand(18,30); goldenActive=(net.mode==='golden')?goldenActive:null;   // solo golden already placed above
@@ -1378,6 +1379,7 @@ window.addEventListener('keydown',e=>{
   keys[e.key.toLowerCase()]=true; keys[e.key]=true; ac();
   if(e.key==='m'||e.key==='M')el('muteBtn').click();
   if(e.key==='q'||e.key==='Q'){ if(state==='play'&&!paused) tryGrab(); }
+  if(e.key==='w'||e.key==='W'){ if(state==='play'&&!paused&&net.mode==='golden') activateTracking(); }
   if(e.key==='p'||e.key==='P')togglePause();
   if(e.key===' '){ if(state==='play'&&!paused){const me=snakes[myId]; if(me)me.boosting=true;} }
   if(e.key>='1'&&e.key<='7'){ const sk=SKINS[+e.key-1]; if(sk){ setSkin(sk.id); if(state==='play')say('🎨 Skin: '+sk.name+'!'); } }
@@ -1444,8 +1446,7 @@ const grabBtnEl=el('grabBtn');
 if(grabBtnEl) grabBtnEl.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); ac(); tryGrab(); });
 const trackBtnEl=el('trackBtn');
 if(trackBtnEl){
-  trackBtnEl.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); ac(); trackerHeld=true; });
-  for(const ev of ['pointerup','pointerleave','pointercancel']) trackBtnEl.addEventListener(ev,()=>{ trackerHeld=false; });
+  trackBtnEl.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); ac(); activateTracking(); });
 }
 
 el('btnPlay').addEventListener('click',()=>{ac();startGame();});
@@ -1524,7 +1525,7 @@ function loop(ts){
 function steerPlayer(me){
   // snake.io: direction = pointer position relative to screen center (absolute)
   let kx=0,ky=0;
-  if(keys['w']||keys['arrowup'])ky-=1; if(keys['s']||keys['arrowdown'])ky+=1;
+  if((keys['w']&&net.mode!=='golden')||keys['arrowup'])ky-=1; if(keys['s']||keys['arrowdown'])ky+=1;   // in golden mode W = tracking, not steering
   if(keys['a']||keys['arrowleft'])kx-=1; if(keys['d']||keys['arrowright'])kx+=1;
   if(kx||ky){ me.targetAngle=Math.atan2(ky,kx); mouse.active=false; return; }
   if(touchSteer){
@@ -2131,7 +2132,7 @@ function drawMinimap(){
   ctx.fillText('🗺️',cx,27);
   ctx.restore();
 }
-/* hold Delete (or the TRACK button) in golden mode: arrow + distance to the golden snake */
+/* press W (or tap TRACK) in golden mode: tracks the golden snake for 10s — arrow + distance */
 function drawGoldenTracker(){
   const me=snakes[myId], g=goldenActive;
   ctx.save();
