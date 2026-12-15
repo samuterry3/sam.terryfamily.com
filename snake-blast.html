@@ -179,6 +179,7 @@
       <button type="button" class="skinBtn" id="modeOnlineBtn" title="Play online with friends + bots">🌐 Online</button>
       <button type="button" class="skinBtn" id="modeGiant1Btn" title="Online GIANT map room 1 — no code needed, bots don't chat">🦕 Giant Map 1</button>
       <button type="button" class="skinBtn" id="modeGiant2Btn" title="Online GIANT map room 2 — no code needed, bots don't chat">🦕 Giant Map 2</button>
+      <button type="button" class="epic" id="btnPlay">▶ PLAY!</button>
     </div>
     <div id="roomRow" style="display:none;align-items:center;gap:8px;">
       <span style="font-weight:800;">Room code:</span>
@@ -210,7 +211,6 @@
       </div>
     </div>
     <div id="skinRow"></div>
-    <button class="epic" id="btnPlay">▶ PLAY!</button>
     <div id="menuBest" style="font-weight:800;color:#ffd93d;">🏆 Best: 0</div>
     <p style="font-size:13px"><kbd>Mouse</kbd> steer • hold <kbd>Click</kbd>/<kbd>SPACE</kbd> boost • <kbd>WASD</kbd>/<kbd>←↑↓→</kbd> also steer • 📱 drag = joystick • <kbd>1</kbd>–<kbd>7</kbd> skin • <kbd>P</kbd> pause • 💬 type in the chat box (bots talk back!)</p>
   </div>
@@ -750,10 +750,9 @@ function setMode(m){
 el('modeOfflineBtn').addEventListener('click',()=>{ ac(); setMode('offline'); });
 el('modeOnlineBtn').addEventListener('click',()=>{ ac(); setMode('online'); });
 function pickGiant(room){
-  net.giantRoom=room;
+  net.giantRoom=room; net.room=room;
   try{ localStorage.setItem('snakeBlastGiantRoom',room); }catch(e){}
-  setMode('giant');
-  startGame();   // preset room — straight onto that giant map, no code to type
+  setMode('giant');   // preset room selected — ▶ PLAY! (right beside Giant Map 2) starts it, no code to type
 }
 el('modeGiant1Btn').addEventListener('click',()=>{ ac(); pickGiant('GIANT1'); });
 el('modeGiant2Btn').addEventListener('click',()=>{ ac(); pickGiant('GIANT2'); });
