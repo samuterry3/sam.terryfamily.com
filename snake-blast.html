@@ -1033,7 +1033,7 @@ function blastSnake(s, cause){
   s.alive=false;
   if(s.isPlayer) publishState();   // tell the room immediately that we blasted
   else if(Math.random()<0.55) botSay(s,pick(BOT_DEATH_LINES),true);
-  SFX.boom(); SFX.die();
+  if(net.mode!=='giant'){ SFX.boom(); SFX.die(); }   // giant map: hundreds of deaths/sec would be constant noise
   shake=Math.max(shake, s.isPlayer?15:9);
   for(let i=0;i<s.segs.length;i+=2){
     const p=s.segs[i];
