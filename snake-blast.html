@@ -98,6 +98,29 @@
   .statBox span { font-size: 12px; color: #aaa; font-weight: 700; letter-spacing: 1px; }
   .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin: 0 2px; vertical-align: middle; }
   #legend { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; font-size: 12.5px; color: #ccc; margin-top: 6px; }
+  /* chat panel (bottom-right, above the boost button) */
+  #chatBox { position: absolute; right: 10px; bottom: 162px; width: min(272px, 44%); z-index: 3;
+    background: rgba(8,12,8,.72); border: 1px solid rgba(120,255,150,.35); border-radius: 12px;
+    color: #fff; font-size: 12.5px; overflow: hidden; box-shadow: 0 3px 14px rgba(0,0,0,.35); }
+  #chatHead { display: flex; align-items: center; gap: 6px; padding: 6px 10px; font-weight: 800;
+    background: rgba(77,255,106,.14); border-bottom: 1px solid rgba(255,255,255,.12); }
+  #chatStatus { font-weight: 600; color: #bfe8c8; font-size: 11px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #chatToggle { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.25);
+    border-radius: 8px; width: 24px; height: 22px; cursor: pointer; font-weight: 900; line-height: 1; }
+  #chatMsgs { height: 134px; overflow-y: auto; padding: 7px 9px; display: flex; flex-direction: column; gap: 3px; }
+  #chatMsgs .msg { line-height: 1.35; word-break: break-word; }
+  #chatMsgs .who { font-weight: 900; }
+  #chatMsgs .sys { color: #ffd93d; font-style: italic; text-align: center; }
+  #chatMsgs .me { color: #4dff6a; }
+  #chatForm { display: flex; border-top: 1px solid rgba(255,255,255,.14); }
+  #chatInput { flex: 1; min-width: 0; background: rgba(0,0,0,.35); border: none; outline: none; color: #fff;
+    padding: 8px 9px; font-size: 12.5px; }
+  #chatInput::placeholder { color: #9db8a4; }
+  #chatForm button { background: #22c55e; color: #fff; border: none; padding: 0 12px; font-weight: 800; cursor: pointer; }
+  #chatBox.collapsed #chatMsgs, #chatBox.collapsed #chatForm { display: none; }
+  #roomInput { padding: 8px 12px; font-size: 14px; font-weight: 800; text-align: center; border-radius: 999px;
+    border: 2px solid rgba(255,255,255,.3); background: rgba(0,0,0,.5); color: white; outline: none; width: 150px; text-transform: uppercase; }
+  #roomInput:focus { border-color: #4dff6a; }
 </style>
 </head>
 <body>
@@ -122,6 +145,11 @@
   <div id="lenCard">0<small>Your length</small></div>
   <div id="joyBase"><div id="joyKnob"></div></div>
   <div id="boostBtn">⚡</div>
+  <div id="chatBox">
+    <div id="chatHead">💬 Chat <span id="chatStatus">🤖 Offline bots</span><button id="chatToggle" type="button" title="Hide/show chat">–</button></div>
+    <div id="chatMsgs"></div>
+    <form id="chatForm"><input id="chatInput" maxlength="120" placeholder="Message… then Enter" autocomplete="off"><button type="submit">Send</button></form>
+  </div>
   <div id="menu">
     <h2>🐍 SNAKE BLAST 💥</h2>
     <p>
@@ -131,6 +159,16 @@
       🔴 Don't touch the <b style="color:#ff6b6b">red wall</b> around the arena!
     </p>
     <input id="nickInput" maxlength="12" placeholder="Nickname" autocomplete="off">
+    <div style="margin-top:10px;font-weight:800;color:#4dff6a;letter-spacing:1px;">🌐 GAME MODE</div>
+    <div id="modeRow" style="display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;">
+      <button type="button" class="skinBtn sel" id="modeOfflineBtn">🤖 Offline + Bots</button>
+      <button type="button" class="skinBtn" id="modeOnlineBtn">🌐 Online + Bots</button>
+    </div>
+    <div id="roomRow" style="display:none;align-items:center;gap:8px;">
+      <span style="font-weight:800;">Room code:</span>
+      <input id="roomInput" maxlength="16" value="FAMILY" autocomplete="off">
+      <small style="color:#bbb;">friends enter the SAME code to play together</small>
+    </div>
     <div style="margin-top:10px;font-weight:800;color:#4dff6a;letter-spacing:1px;">🎨 PICK YOUR SKIN</div>
     <div id="skinPickRow">
       <button class="skinArrow" id="skinPrev">‹</button>
@@ -140,7 +178,7 @@
     <div id="skinRow"></div>
     <button class="epic" id="btnPlay">▶ PLAY!</button>
     <div id="menuBest" style="font-weight:800;color:#ffd93d;">🏆 Best: 0</div>
-    <p style="font-size:13px"><kbd>Mouse</kbd> steer • hold <kbd>Click</kbd>/<kbd>SPACE</kbd> boost • <kbd>WASD</kbd>/<kbd>←↑↓→</kbd> also steer • 📱 drag = joystick • <kbd>1</kbd>–<kbd>6</kbd> skin • <kbd>P</kbd> pause</p>
+    <p style="font-size:13px"><kbd>Mouse</kbd> steer • hold <kbd>Click</kbd>/<kbd>SPACE</kbd> boost • <kbd>WASD</kbd>/<kbd>←↑↓→</kbd> also steer • 📱 drag = joystick • <kbd>1</kbd>–<kbd>6</kbd> skin • <kbd>P</kbd> pause • 💬 type in the chat box (bots talk back!)</p>
   </div>
   <div id="dead">
     <h2 id="deadTitle">💥 GAME OVER! 💥</h2>
@@ -165,6 +203,7 @@
 </div>
 <a class="back" href="./index.html">← back to all games</a>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js"></script>
 <script>
 'use strict';
 /* ============================================================
@@ -216,6 +255,7 @@ const GRID = 130;            // background grid spacing
 let state = 'menu';          // menu | play | dead
 let paused = false;
 let snakes = [], foods = [], orbs = [], particles = [], floaters = [];
+let ghosts = [], ghostByPeer = new Map();   // remote online players, rebuilt locally
 let cam = { x: 0, y: 0, zoom: 1 };
 let time = 0, feedT = 0, shake = 0, playTime = 0;
 let myId = 0;
@@ -284,6 +324,291 @@ function comboBlip(){
   tone(520+Math.min(eatCombo,24)*26, 0.08, 'sine', 0.1, 180);
 }
 function escapeHtml(t){ return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function pick(a){ return a[(Math.random()*a.length)|0]; }
+
+/* ---------- CHAT (bots in every mode + real players online) ---------- */
+const chatMsgsEl=el('chatMsgs'), chatInputEl=el('chatInput'), chatStatusEl=el('chatStatus');
+let lastBotChatAt=0, botIdleT=5;
+const BOT_CHAT_LINES=[
+  '🟢 Pellets... pellets everywhere...',
+  'I am going to be SO big soon 👑',
+  'Anyone else scared of the middle? 😅',
+  'Boosting makes everything better ⚡',
+  'My tail is basically a wall now 🐍',
+  'Eating good today 😋',
+  'Nice day for a slither ☀️',
+  'Stay away from my pellets!!',
+  'Who turned the arena into a circle shape 🤔',
+  'Length check: looking PROUD 📏'
+];
+const BOT_DEATH_LINES=['💥 Ahh, you got me!','Nooo my pellets! 😭','I blinked! I swear!','That escalated quickly...','Worth it. Probably.'];
+const BOT_KILL_LINES=['💥 Gotcha!','BOOM. That\'s mine 😎','Did you see that?!','Another one blasted! 💥','Too slow! ⚡'];
+function addChat(name,color,text,cls){
+  // textContent / createTextNode only, never innerHTML: names and text can arrive from the network
+  const d=document.createElement('div');
+  d.className='msg'+(cls?' '+cls:'');
+  if(name){
+    const w=document.createElement('span');
+    w.className='who'; w.style.color=/^#[0-9a-fA-F]{3,8}$/.test(color||'')?color:'#ffffff';
+    w.textContent=name+': ';
+    d.appendChild(w);
+  }
+  d.appendChild(document.createTextNode(text));
+  chatMsgsEl.appendChild(d);
+  while(chatMsgsEl.children && chatMsgsEl.children.length>70) chatMsgsEl.removeChild(chatMsgsEl.children[0]);
+  chatMsgsEl.scrollTop=chatMsgsEl.scrollHeight;
+}
+function addChatSys(text){ addChat(null,null,text,'sys'); }
+function botSay(s,text,force){
+  if(!s||s.isPlayer||s.isGhost) return;
+  const now=performance.now();
+  if(!force && now-lastBotChatAt<2600) return;
+  lastBotChatAt=now;
+  addChat(s.name,s.color,text);
+}
+function botIdleChat(){
+  const bots=snakes.filter(s=>s.alive&&!s.isPlayer);
+  if(!bots.length) return;
+  const s=pick(bots), me=snakes[myId];
+  let line;
+  if(me&&me.alive&&s.segs.length>me.segs.length+60) line=pick(['👑 I am BIGGER than you now!','Watch out, coming through! 😎','Size matters. Just saying.']);
+  else if(me&&me.alive&&me.segs.length>s.segs.length+80) line=pick(['😱 Please don\'t eat me','I need more pellets... 🟢','You are TOO BIG. Running away!']);
+  else if(Math.hypot(s.x,s.y)>R-500) line=pick(['🔴 Too close to the wall!','Turning! Turning!','The red wall is lava! 🔥']);
+  else line=pick(BOT_CHAT_LINES);
+  botSay(s,line,true);
+}
+function botReplyToHuman(text){
+  const t=String(text||'').toLowerCase();
+  let pool;
+  if(/\b(hi|hello|hey|yo)\b/.test(t)) pool=['👋 Hiii!','Hey hey! 🐍','Hellooo! Eat any good pellets today?'];
+  else if(t.includes('bye')) pool=['Bye! 👋','Later! Don\'t blast too hard 💥'];
+  else if(t.includes('big')||t.includes('grow')) pool=['Eat pellets, stay away from bodies! 🟢','Getting big is the whole game 👑'];
+  else if(t.includes('kill')||t.includes('blast')) pool=['Make THEM hit YOU 💥','Pro tip: cut them off with your body!'];
+  else if(t.includes('help')) pool=['Stay out of the middle of snakes! 🐍','Boost away from walls! ⚡'];
+  else if(t.includes('?')) pool=['Hmm... good question 🤔','Maybe! Keep eating and find out 🟢'];
+  else pool=['lol 😂','👍','Nice!','Right?? 🐍','OOOOH interesting 👀','I was just thinking that!'];
+  setTimeout(()=>{
+    if(state!=='play') return;
+    const bots=snakes.filter(s=>s.alive&&!s.isPlayer);
+    if(bots.length) botSay(pick(bots),pick(pool),true);
+  }, rand(600,1400));
+}
+function sendChatMessage(text){
+  const t=String(text||'').trim().slice(0,120);
+  if(!t) return;
+  addChat(playerName,'#4dff6a',t,'me');
+  publishChat(t);
+  botReplyToHuman(t);
+}
+el('chatForm').addEventListener('submit',e=>{
+  e.preventDefault(); ac();
+  const t=chatInputEl.value; chatInputEl.value='';
+  sendChatMessage(t);
+  chatInputEl.blur();
+});
+el('chatToggle').addEventListener('click',e=>{
+  const b=el('chatBox');
+  const collapsed=b.classList.toggle('collapsed');
+  e.target.textContent=collapsed?'+':'–';
+});
+
+/* ---------- ONLINE (MQTT over WebSocket via a public broker, shared room codes) ----------
+   This page is static hosting, so there is no game server of our own: each player
+   publishes their head state ~10x/sec to their room topic and everyone else rebuilds
+   that snake locally as a ghost (following the interpolated head path; a snake's
+   trail IS its body). Humans + chat are shared; each browser still simulates its own
+   bots. Every incoming value is validated/clamped before use. */
+const net={
+  mode:(localStorage.getItem('snakeBlastMode')==='online')?'online':'offline',
+  room:'', _room:'',
+  id:'p'+Math.random().toString(36).slice(2,9)+Date.now().toString(36),
+  client:null, connected:false, session:0, chatTopic:'', stateTopic:''
+};
+const mqttBrokers=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+let netStateT=0;
+function sanitizeRoom(v){ return String(v||'').toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,16)||'FAMILY'; }
+function updateChatStatus(){
+  if(net.mode!=='online'){ chatStatusEl.textContent='🤖 Offline bots'; return; }
+  const n=ghosts.filter(g=>g.alive).length+1;
+  chatStatusEl.textContent=net.connected?('🌐 Room '+net.room+' • '+n+' playing'):('🌐 Room '+net.room+' • connecting…');
+}
+function setMode(m){
+  net.mode=(m==='online')?'online':'offline';
+  try{ localStorage.setItem('snakeBlastMode',net.mode); }catch(e){}
+  el('modeOfflineBtn').className='skinBtn'+(net.mode==='offline'?' sel':'');
+  el('modeOnlineBtn').className='skinBtn'+(net.mode==='online'?' sel':'');
+  el('roomRow').style.display=(net.mode==='online')?'flex':'none';
+  updateChatStatus();
+}
+el('modeOfflineBtn').addEventListener('click',()=>{ ac(); setMode('offline'); });
+el('modeOnlineBtn').addEventListener('click',()=>{ ac(); setMode('online'); });
+function buildStateMsg(){
+  const me=snakes[myId]; if(!me) return null;
+  return { v:1, kind:'state', peer:net.id, name:playerName,
+    x:Math.round(me.x), y:Math.round(me.y), a:+me.angle.toFixed(3),
+    len:me.segs.length, thick:+me.thick.toFixed(2),
+    skin:me.skin, boost:me.boosting?1:0, alive:me.alive?1:0, score:me.eaten|0 };
+}
+function publishState(){
+  if(!net.connected||!net.client) return;
+  const m=buildStateMsg(); if(!m) return;
+  try{ net.client.publish(net.stateTopic,JSON.stringify(m),{qos:0}); }catch(e){}
+}
+function publishChat(text){
+  if(!net.connected||!net.client) return;
+  const m={ v:1, kind:'chat', peer:net.id, name:playerName, color:'#4dff6a', text:String(text).slice(0,120) };
+  try{ net.client.publish(net.chatTopic,JSON.stringify(m),{qos:0}); }catch(e){}
+}
+function disconnectOnline(silent){
+  net.session++; net.connected=false;
+  if(net.client){ try{ net.client.end(true); }catch(e){} net.client=null; }
+  if(!silent) updateChatStatus();
+}
+function connectOnline(){
+  net.room=sanitizeRoom(el('roomInput').value||localStorage.getItem('snakeBlastRoom')||'FAMILY');
+  try{ localStorage.setItem('snakeBlastRoom',net.room); }catch(e){}
+  if(net.client&&net.connected&&net._room===net.room){ publishState(); return; }
+  if(typeof mqtt==='undefined'){ addChatSys('🌐 Online library failed to load — playing with offline bots.'); return; }
+  disconnectOnline(true);
+  const session=++net.session;
+  net._room=net.room;
+  net.chatTopic='snakeblast/v1/'+net.room+'/chat';
+  net.stateTopic='snakeblast/v1/'+net.room+'/state/'+net.id;
+  updateChatStatus();
+  const tryBroker=(i)=>{
+    if(session!==net.session) return;
+    if(i>=mqttBrokers.length){ addChatSys('🌐 Could not reach a game server — playing with offline bots.'); return; }
+    let client;
+    try{ client=mqtt.connect(mqttBrokers[i],{clientId:'snakeblast-'+net.id, clean:true, connectTimeout:6000, reconnectPeriod:3000, keepalive:30}); }
+    catch(e){ tryBroker(i+1); return; }
+    net.client=client;
+    client.on('connect',()=>{
+      if(session!==net.session) return;
+      net.connected=true;
+      client.subscribe([net.chatTopic,'snakeblast/v1/'+net.room+'/state/+'],{qos:0},()=>{
+        if(session!==net.session) return;
+        updateChatStatus();
+        addChatSys('🌐 Joined room '+net.room+' — say hi! 💬');
+        publishState();
+      });
+    });
+    client.on('message',onNetMessage);
+    client.on('error',()=>{
+      if(session!==net.session||net.connected) return; // once connected, mqtt.js auto-reconnects
+      try{ client.end(true); }catch(e){}
+      tryBroker(i+1);
+    });
+    client.on('close',()=>{
+      if(session!==net.session) return;
+      const was=net.connected; net.connected=false; updateChatStatus();
+      if(was) addChatSys('🌐 Connection hiccup — reconnecting…');
+    });
+  };
+  tryBroker(0);
+}
+function onNetMessage(topic,payload){
+  let txt;
+  try{ txt=(typeof TextDecoder!=='undefined')?new TextDecoder().decode(payload):String(payload); }catch(e){ txt=String(payload); }
+  let m; try{ m=JSON.parse(txt); }catch(e){ return; }
+  if(!m||m.v!==1||m.peer===net.id) return;
+  if(m.kind==='chat'){
+    const text=String(m.text||'').trim().slice(0,120); if(!text) return;
+    const name=String(m.name||'Player').slice(0,12);
+    const color=/^#[0-9a-fA-F]{6}$/.test(m.color||'')?m.color:'#ffffff';
+    addChat(name,color,text);
+    botReplyToHuman(text);
+  } else if(m.kind==='state'){
+    upsertGhost(m);
+  }
+}
+window.addEventListener('beforeunload',()=>{ disconnectOnline(true); });
+
+/* ---------- REMOTE PLAYER GHOSTS ---------- */
+function ghostColor(peer){
+  let h=0; for(let i=0;i<peer.length;i++) h=(h*31+peer.charCodeAt(i))>>>0;
+  return BOT_COLORS[h%BOT_COLORS.length];
+}
+function clampNum(v,lo,hi,def){ const n=+v; return Number.isFinite(n)?Math.max(lo,Math.min(hi,n)):def; }
+function resetGhostBody(g,snap){
+  g.x=snap.x; g.y=snap.y; g.prevX=snap.x; g.prevY=snap.y; g.angle=snap.a; g.targetAngle=snap.a;
+  g.segs=[];
+  for(let i=0;i<snap.len;i++) g.segs.push({x:snap.x-Math.cos(snap.a)*i*8, y:snap.y-Math.sin(snap.a)*i*8});
+}
+function upsertGhost(m){
+  const peer=String(m.peer||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,24);
+  if(!peer) return;
+  const snap={ t:performance.now(),
+    x:clampNum(m.x,-R-400,R+400,0), y:clampNum(m.y,-R-400,R+400,0), a:clampNum(m.a,-20,20,0),
+    len:Math.round(clampNum(m.len,1,900,20)), thick:clampNum(m.thick,6,26,10),
+    alive:!!m.alive, boost:!!m.boost };
+  let g=ghostByPeer.get(peer);
+  if(!g){
+    g={ id:peer, peer:peer, name:String(m.name||'Player').slice(0,12), color:ghostColor(peer),
+      skin:SKINS.some(s=>s.id===m.skin)?m.skin:'classic',
+      x:snap.x, y:snap.y, prevX:snap.x, prevY:snap.y, angle:snap.a, targetAngle:snap.a,
+      segs:[], targetLen:snap.len, thick:snap.thick, alive:snap.alive,
+      isGhost:true, isPlayer:false, score:snap.len, eaten:0, kills:0,
+      boosting:snap.boost, invuln:0, killedBy:'', killedByColor:'#fff', snaps:[], lastSeen:snap.t };
+    resetGhostBody(g,snap);
+    ghostByPeer.set(peer,g); ghosts.push(g);
+    addChatSys('👋 '+g.name+' joined the room!');
+  }
+  const last=g.snaps[g.snaps.length-1];
+  if(last&&snap.alive&&(!last.alive||Math.hypot(snap.x-last.x,snap.y-last.y)>250)){
+    g.snaps=[]; resetGhostBody(g,snap);
+  }
+  g.snaps.push(snap); if(g.snaps.length>6) g.snaps.shift();
+  g.name=String(m.name||g.name).slice(0,12);
+  g.skin=SKINS.some(s=>s.id===m.skin)?m.skin:g.skin;
+  g.lastSeen=snap.t;
+  if(!snap.alive&&last&&last.alive) addChatSys('💥 '+g.name+' blasted!');
+  g.alive=snap.alive;
+  updateChatStatus();
+}
+function angleLerp(a,b,t){
+  const d=((b-a+Math.PI*3)%(Math.PI*2))-Math.PI;
+  return a+d*t;
+}
+function updateGhosts(dt){
+  void dt;
+  const now=performance.now();
+  for(let i=ghosts.length-1;i>=0;i--){
+    const g=ghosts[i];
+    if(now-g.lastSeen>6000){
+      ghosts.splice(i,1); ghostByPeer.delete(g.peer);
+      addChatSys('👋 '+g.name+' left the room');
+      updateChatStatus();
+      continue;
+    }
+    if(!g.alive||!g.snaps.length) continue;
+    const ss=g.snaps, target=now-120;
+    let a=ss[0], b=ss[ss.length-1];
+    for(let k=0;k<ss.length-1;k++){ if(target>=ss[k].t&&target<=ss[k+1].t){ a=ss[k]; b=ss[k+1]; break; } }
+    if(target>=ss[ss.length-1].t){ a=ss[ss.length-1]; b=a; }
+    const span=(b.t-a.t)||1, t=Math.max(0,Math.min(1,(target-a.t)/span));
+    g.prevX=g.x; g.prevY=g.y;
+    g.x=a.x+(b.x-a.x)*t; g.y=a.y+(b.y-a.y)*t;
+    g.angle=angleLerp(a.a,b.a,t); g.targetAngle=g.angle;
+    g.thick=b.thick; g.targetLen=b.len; g.boosting=b.boost;
+    if(!g.segs.length) resetGhostBody(g,b);
+    g.segs[0].x=g.x; g.segs[0].y=g.y;
+    const gap=8;
+    for(let j=1;j<g.segs.length;j++){
+      const p=g.segs[j], q=g.segs[j-1];
+      const dx=q.x-p.x, dy=q.y-p.y, d=Math.hypot(dx,dy)||0.001;
+      if(d>gap){ p.x=q.x-dx/d*gap; p.y=q.y-dy/d*gap; }
+    }
+    let guard=2;
+    while(g.segs.length<g.targetLen&&guard-->0){ const tl=g.segs[g.segs.length-1]; g.segs.push({x:tl.x,y:tl.y}); }
+    if(g.segs.length>g.targetLen) g.segs.length=g.targetLen;
+    g.score=g.segs.length;
+  }
+}
+(function initModeUI(){
+  const savedRoom=localStorage.getItem('snakeBlastRoom');
+  if(savedRoom) el('roomInput').value=savedRoom;
+  setMode(net.mode);
+})();
 
 /* ---------- SPAWN ---------- */
 function randInCircle(margin){
@@ -339,6 +664,19 @@ function startGame(){
   cam.x=me.x; cam.y=me.y; cam.zoom=1;
   say('🟢 Eat pellets to grow! Make THEM hit YOU! 🔴 Avoid the red wall!');
   SFX.kill();
+  botIdleT=rand(5,9);
+  if(net.mode==='online'){ connectOnline(); }
+  else { disconnectOnline(true); updateChatStatus(); }
+  setTimeout(()=>{
+    if(state!=='play') return;
+    const bots=snakes.filter(s=>s.alive&&!s.isPlayer);
+    if(bots.length) botSay(pick(bots),pick(['👋 Hi '+playerName+'!','New snake in the arena! 🐍','Let\'s gooo! ⚡']),true);
+  },900);
+  setTimeout(()=>{
+    if(state!=='play') return;
+    const bots=snakes.filter(s=>s.alive&&!s.isPlayer);
+    if(bots.length>1) botSay(pick(bots),pick(['Gl hf everyone!','I call dibs on the big pellets 🟢','Watch your heads out there 💥']),true);
+  },2600);
 }
 
 function spawnPellet(anywhere){
@@ -365,8 +703,12 @@ let mouse={x:VW/2,y:VH/2,active:false,down:false};
 let touchSteer=null;
 
 window.addEventListener('keydown',e=>{
-  const typing = document.activeElement===nickInput;
-  if(typing){ if(e.key==='Enter'){ac();startGame();} if(e.key==='Escape')nickInput.blur(); return; }
+  const typing = document.activeElement===nickInput||document.activeElement===chatInputEl||document.activeElement===el('roomInput');
+  if(typing){
+    if(e.key==='Enter'&&document.activeElement===nickInput){ ac(); startGame(); }
+    if(e.key==='Escape'&&document.activeElement)document.activeElement.blur();
+    return;
+  }
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
   if(e.repeat)return;
   keys[e.key.toLowerCase()]=true; keys[e.key]=true; ac();
@@ -447,8 +789,10 @@ function togglePause(){
 
 /* ---------- DEATH → BLAST INTO PELLETS (snake.io rule) ---------- */
 function blastSnake(s, cause){
-  if(!s.alive)return;
+  if(!s.alive||s.isGhost)return;   // remote players blast on their own screen; they tell us via state
   s.alive=false;
+  if(s.isPlayer) publishState();   // tell the room immediately that we blasted
+  else if(Math.random()<0.55) botSay(s,pick(BOT_DEATH_LINES),true);
   SFX.boom(); SFX.die();
   shake=Math.max(shake, s.isPlayer?15:9);
   for(let i=0;i<s.segs.length;i+=2){
@@ -521,6 +865,7 @@ function steerPlayer(me){
   }
 }
 function botAI(s, dt){
+  const others=ghosts.length?snakes.concat(ghosts):snakes; // bots dodge + hunt remote players too
   s.aiT-=dt;
   if(s.aiT<=0){
     s.aiT=rand(0.3,0.65);
@@ -534,7 +879,7 @@ function botAI(s, dt){
     }
     // aggression: if I'm big, cut off a smaller nearby enemy like snake.io players do
     let prey=null,pd=1e13;
-    for(const o of snakes){
+    for(const o of others){
       if(o===s||!o.alive||o.segs.length>=s.segs.length)continue;
       const d=dist2(s.x,s.y,o.x,o.y);
       if(d<pd){pd=d;prey=o;}
@@ -563,7 +908,7 @@ function botAI(s, dt){
   // body avoidance: look ahead, veer away
   const look=150;
   const ax=s.x+Math.cos(s.angle)*look, ay=s.y+Math.sin(s.angle)*look;
-  for(const o of snakes){
+  for(const o of others){
     if(o===s||!o.alive)continue;
     const step=Math.max(1,(o.segs.length/50)|0);
     for(let i=0;i<o.segs.length;i+=step){
@@ -666,6 +1011,7 @@ function update(dt){
 
   snakes.forEach(s=>{ if(!s.alive)return; if(s.isPlayer)steerPlayer(s); else botAI(s,dt); });
   snakes.forEach(s=>{ if(s.alive)moveSnake(s,dt); });
+  updateGhosts(dt);   // remote players: interpolate + rebuild bodies before collisions
 
   // eating
   snakes.forEach(s=>{
@@ -709,7 +1055,8 @@ function update(dt){
   // Per-snake bounding boxes keep the every-segment check cheap: pairs
   // whose boxes don't overlap are skipped, as are segments far from the
   // attacker's path.
-  const bboxes=snakes.map(s=>{
+  const bodies=snakes.concat(ghosts);   // local snakes + remote players (attackers are local only)
+  const bboxes=bodies.map(s=>{
     if(!s.alive) return null;
     let mnx=Infinity,mny=Infinity,mxx=-Infinity,mxy=-Infinity;
     for(const p of s.segs){
@@ -744,6 +1091,23 @@ function update(dt){
       floaters.push({x:other.x,y:other.y-24,text:'💥 head-on!',life:90,color:'#fff'});
     }
   }
+  // local snakes vs remote heads: the LOCAL snake blasts (the remote player
+  // decides their own fate on their screen from our state stream, so both die)
+  for(const s of snakes){
+    if(!s.alive||s.invuln>0) continue;
+    const sp=prevOf(s);
+    for(const g of ghosts){
+      if(!g.alive) continue;
+      const rr=segRadius(s)+segRadius(g)+2;
+      const gp=prevOf(g);
+      if(distSegSeg2(sp.x,sp.y,s.x,s.y,gp.x,gp.y,g.x,g.y)<rr*rr){
+        s.killedBy=g.name; s.killedByColor=g.color; g.kills++;
+        blastSnake(s,'snake');
+        floaters.push({x:g.x,y:g.y-26,text:'💥 head-on with '+g.name+'!',life:90,color:'#fff'});
+        break;
+      }
+    }
+  }
   // head vs body + wall
   for(let si=0;si<snakes.length;si++){
     const s=snakes[si];
@@ -755,8 +1119,8 @@ function update(dt){
     const aMny=Math.min(sp.y,s.y), aMxy=Math.max(sp.y,s.y);
     let killer=null;
     outer:
-    for(let oi=0;oi<snakes.length;oi++){
-      const o=snakes[oi];
+    for(let oi=0;oi<bodies.length;oi++){
+      const o=bodies[oi];
       if(o===s||!o.alive)continue;
       const ob=bboxes[oi];
       if(!ob)continue;
@@ -776,6 +1140,7 @@ function update(dt){
     if(killer && s.alive){
       s.killedBy=killer.name; s.killedByColor=killer.color;
       killer.kills++;
+      if(!killer.isPlayer&&!killer.isGhost&&Math.random()<0.5) botSay(killer,pick(BOT_KILL_LINES),true);
       blastSnake(s,'snake');
       floaters.push({x:killer.x,y:killer.y-26,text:'💥 '+killer.name+' +1!',life:90,color:killer.color});
       if(killer.isPlayer){ SFX.kill(); showBanner('💥 YOU KILLED '+s.name.toUpperCase()+'!','Eat their pellets to grow! 🟢'); say('💥 You smashed '+s.name+'! Eat their pellets! 🟢'); }
@@ -793,6 +1158,13 @@ function update(dt){
     cam.zoom=Math.max(0.42,Math.min(1.05,cam.zoom));
     if(me.eaten>best){best=me.eaten;try{localStorage.setItem('snakeBlastBest',String(best));}catch(e){}}
   }
+  // bot chatter + online state stream (~10x/sec)
+  botIdleT-=dt;
+  if(botIdleT<=0){ botIdleT=rand(6,12); botIdleChat(); }
+  if(net.mode==='online'&&net.connected){
+    netStateT+=dt;
+    if(netStateT>=0.1){ netStateT=0; publishState(); }
+  }
   updateHUD(dt);
 }
 
@@ -804,13 +1176,14 @@ function updateHUD(dt){
   hEat.textContent=me.eaten;
   hKills.textContent=me.kills;
   hBest.textContent=best;
-  hAlive.textContent=snakes.filter(s=>s.alive).length;
-  const myRank=[...snakes].sort((a,b)=>b.segs.length-a.segs.length).findIndex(s=>s.isPlayer)+1;
+  const everyone=snakes.concat(ghosts);
+  hAlive.textContent=everyone.filter(s=>s.alive).length;
+  const myRank=[...everyone].sort((a,b)=>b.segs.length-a.segs.length).findIndex(s=>s.isPlayer)+1;
   el('lenCard').innerHTML=escapeHtml(String(me.segs.length))+'<small>Your length • Rank #'+myRank+' • Best '+best+'</small>';
   lbT-=dt;
   if(lbT>0) return;
   lbT=0.5;
-  const sorted=[...snakes].sort((a,b)=>b.segs.length-a.segs.length).slice(0,10);
+  const sorted=[...everyone].sort((a,b)=>b.segs.length-a.segs.length).slice(0,10);
   el('lbRows').innerHTML=sorted.map((s,i)=>
     '<div class="'+(s.isPlayer?'me':'')+'"'+(s.isPlayer?'':' style="color:'+s.color+'"')+'>'+(i===0?'👑 ':'')+(i+1)+'. '+escapeHtml((s.name||'?').slice(0,12))+' — '+(s.alive?s.segs.length:'💥')+'</div>'
   ).join('');
@@ -904,8 +1277,8 @@ function render(dt){
     ctx.restore();
   }
 
-  // snakes: tail → head
-  for(const s of snakes){
+  // snakes: tail → head (local snakes + remote-player ghosts, same drawing)
+  for(const s of snakes.concat(ghosts)){
     if(!s.alive)continue;
     const n=s.segs.length;
     const blink = s.invuln>0 && ((time*8|0)%2===0);
@@ -957,7 +1330,7 @@ function render(dt){
   }
   // crown above leader
   let lead=null;
-  for(const s of snakes){ if(s.alive&&s.segs.length>30&&(!lead||s.segs.length>lead.segs.length)) lead=s; }
+  for(const s of snakes.concat(ghosts)){ if(s.alive&&s.segs.length>30&&(!lead||s.segs.length>lead.segs.length)) lead=s; }
   if(lead){
     ctx.save();
     ctx.font='30px serif'; ctx.textAlign='center';
