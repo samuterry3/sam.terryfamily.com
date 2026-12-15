@@ -149,7 +149,7 @@
 </div>
 
 <div id="hud">
-  <div class="pill red">❤️ HP: <span id="hHp">100</span></div>
+  <div class="pill red">❤️ HP: <span id="hHp">2,000 / 2,000</span></div>
   <div class="pill">🌊 Wave: <span id="hWave">1</span></div>
   <div class="pill gold">⭐ Score: <span id="hScore">0</span></div>
   <div class="pill">💥 Kills: <span id="hKills">0</span></div>
@@ -162,7 +162,7 @@
   <div class="barRow">
     <div class="barLabel">❤️ HULL</div>
     <div class="barTrack"><div class="barFill" id="hpFill"></div></div>
-    <div class="barNum" id="hpNum">100 / 100</div>
+    <div class="barNum" id="hpNum">2,000 / 2,000</div>
   </div>
   <div class="barRow">
     <div class="barLabel">🔷 XP</div>
@@ -189,6 +189,7 @@
     <div class="bigEmoji">🚀🌌👹</div>
     <h2>NEON VOIDSTORM</h2>
     <div class="rules">
+      <div class="rule">❤️ You have <b>2,000 HP</b>!</div>
       <div class="rule">🌊 Survive endless <b>waves</b></div>
       <div class="rule">🔷 Grab <b>XP shards</b> to level up</div>
       <div class="rule">⬆️ Pick 1 of <b>3 upgrades</b> each level</div>
@@ -296,13 +297,13 @@ let currentUpgrades = [];
 
 const player = {
   x: VW/2, y: VH/2, vx: 0, vy: 0, r: 15, angle: -Math.PI/2,
-  hp: 100, fireCd: 0, dashCd: 0, dashT: 0, invuln: 0, flash: 0, walkT: 0,
+  hp: 2000, fireCd: 0, dashCd: 0, dashT: 0, invuln: 0, flash: 0, walkT: 0,
   level: 1, xp: 0, xpNext: 9, droneT: 0, regenAcc: 0,
   stats: null
 };
 function freshStats(){
   return { damage: 13, fireRate: 5.2, bulletSpeed: 640, multishot: 1, pierce: 0,
-           moveSpeed: 262, maxHp: 100, magnet: 118, regen: 0, armor: 1,
+           moveSpeed: 262, maxHp: 2000, magnet: 118, regen: 0, armor: 1,
            xpGain: 1, crit: 0.05, drones: 0, dashCdMax: 2.1, bulletR: 4 };
 }
 
@@ -421,10 +422,10 @@ const UPGRADES = [
   { id:'rate',   icon:'🔥', name:'Overclock',       desc:'+20% fire rate',                     max:99, apply:s=>{ s.fireRate*=1.20; } },
   { id:'multi',  icon:'✨', name:'Split Cannon',    desc:'+1 projectile per shot',             max:4,  apply:s=>{ s.multishot+=1; } },
   { id:'pierce', icon:'🏹', name:'Piercing Rounds', desc:'Bullets pierce +1 enemy',            max:4,  apply:s=>{ s.pierce+=1; } },
-  { id:'hull',   icon:'❤️', name:'Reinforced Hull', desc:'+25 max HP and repair 50 HP',        max:99, apply:(s,p)=>{ s.maxHp+=25; p.hp=Math.min(s.maxHp,p.hp+50); } },
+  { id:'hull',   icon:'❤️', name:'Reinforced Hull', desc:'+500 max HP and repair 1,000 HP',    max:99, apply:(s,p)=>{ s.maxHp+=500; p.hp=Math.min(s.maxHp,p.hp+1000); } },
   { id:'speed',  icon:'👟', name:'Ion Thrusters',   desc:'+12% move speed',                    max:99, apply:s=>{ s.moveSpeed*=1.12; } },
   { id:'magnet', icon:'🧲', name:'Tractor Field',   desc:'+60% XP pickup radius',              max:99, apply:s=>{ s.magnet*=1.6; } },
-  { id:'regen',  icon:'💚', name:'Nano Repair',     desc:'Regenerate +0.9 HP per second',      max:6,  apply:s=>{ s.regen+=0.9; } },
+  { id:'regen',  icon:'💚', name:'Nano Repair',     desc:'Regenerate +18 HP per second',       max:6,  apply:s=>{ s.regen+=18; } },
   { id:'armor',  icon:'🛡️', name:'Void Plating',    desc:'Take 15% less damage',               max:5,  apply:s=>{ s.armor*=0.85; } },
   { id:'xp',     icon:'🔷', name:'XP Amplifier',    desc:'+30% XP from shards',                max:99, apply:s=>{ s.xpGain*=1.30; } },
   { id:'crit',   icon:'🎯', name:'Crit Targeting',  desc:'+12% crit chance (crits deal 2.5x)', max:6,  apply:s=>{ s.crit+=0.12; } },
@@ -964,7 +965,7 @@ function showBannerMinor(t){
 function updateHUD(){
   const s = player.stats || freshStats();
   const maxHp = s.maxHp;
-  hHp.textContent = Math.max(0,Math.ceil(player.hp)) + ' / ' + maxHp;
+  hHp.textContent = Math.max(0,Math.ceil(player.hp)).toLocaleString() + ' / ' + maxHp.toLocaleString();
   hWave.textContent = Math.max(1,wave);
   hScore.textContent = score.toLocaleString();
   hKills.textContent = kills;
@@ -973,7 +974,7 @@ function updateHUD(){
   hBest.textContent = Math.max(best, score).toLocaleString();
   hpFill.style.width = clamp(player.hp/maxHp*100,0,100)+'%';
   hpFill.style.background = player.hp/maxHp > 0.35 ? 'linear-gradient(90deg,#ff3b6b,#ff8c42)' : 'linear-gradient(90deg,#ff0033,#ff3b6b)';
-  hpNum.textContent = Math.max(0,Math.ceil(player.hp)) + ' / ' + maxHp;
+  hpNum.textContent = Math.max(0,Math.ceil(player.hp)).toLocaleString() + ' / ' + maxHp.toLocaleString();
   xpFill.style.width = clamp(player.xp/player.xpNext*100,0,100)+'%';
   xpNum.textContent = Math.floor(player.xp) + ' / ' + player.xpNext;
   if(bossRef && bossRef.hp>0){
