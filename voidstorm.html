@@ -121,7 +121,7 @@
     font-weight: 900; font-size: 20px; color: #ffd60a; text-shadow: 0 0 12px rgba(255,180,0,.8), 0 2px 4px #000;
     display: none;
   }
-  /* ===== NEW GAME banner at the very top of the game page ===== */
+  /* ===== NEW GAME banner at the very top of a new game's page (lasts 3 days only; give it data-new-until="YYYY-MM-DD" = launch+3 days and the script at the bottom removes it after that date) ===== */
   .new-game-top {
     position: sticky; top: 0; z-index: 20;
     width: calc(100% + 28px); margin: -14px -14px 10px;
@@ -139,8 +139,6 @@
 </style>
 </head>
 <body>
-<!-- NEW GAME banner: every new game gets one of these at the very top of its page: "[GAME NAME] — NEW GAME!" -->
-<div class="new-game-top">🚀 Neon Voidstorm — NEW GAME!<small>✅ You are playing the NEW GAME! Tell your friends to look for this banner!</small></div>
 <h1>🚀 NEON VOIDSTORM 🌌</h1>
 <div class="subtitle">
   Pilot the last starfighter against endless waves in the void. Blast enemies, grab <b>XP shards</b>, level up and pick
@@ -1221,6 +1219,17 @@ function loop(ts){
 }
 updateHUD();
 requestAnimationFrame(loop);
+</script>
+<script>
+  // NEW GAME banners last 3 days only: any element with data-new-until="YYYY-MM-DD"
+  // (the LAST day it may show) is removed automatically after that date.
+  (function(){
+    var now = Date.now();
+    document.querySelectorAll('[data-new-until]').forEach(function(el){
+      var p = el.getAttribute('data-new-until').split('-').map(Number);
+      if(p.length === 3 && now >= new Date(p[0], p[1] - 1, p[2] + 1).getTime()) el.remove();
+    });
+  })();
 </script>
 </body>
 </html>

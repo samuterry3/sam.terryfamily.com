@@ -236,9 +236,15 @@
       3. Remove "NEW GAME!" from the previous game's card/title.
       4. Add this same top banner to the new game's own page, so anyone
          opening the game directly also sees "[GAME NAME] — NEW GAME!"
+      5. BANNERS LAST 3 DAYS ONLY. Put data-new-until="YYYY-MM-DD" (launch date
+         + 3 days, the last day it may show) on the top banner, the big
+         featured link, and a <span> wrapping "— NEW GAME!" in the card title.
+         The script at the bottom of this page removes those elements
+         automatically after that date. NEVER leave a NEW GAME banner up
+         indefinitely — the Voidstorm banner (added 2026-11-21) had no expiry
+         and was still showing on 2026-12-15.
       ============================================================
     -->
-    <div class="new-game-top">🚀 Neon Voidstorm — NEW GAME! <a href="./voidstorm.html" target="_self">▶ Play Now!</a></div>
     <div id="led-bg" aria-hidden="true"><div class="led-layer layer-glow"></div><div class="led-layer"></div><div class="led-layer layer2"></div></div>
     <div id="nacho-bg" aria-hidden="true">
         <span class="nacho" style="left:5%; font-size:136px; animation-duration:14s; animation-delay:0s;">🌮</span>
@@ -258,10 +264,9 @@
     </div>
     <div class="container">
         <h1>Welcome to Taco Jalapeño Cheese, Games!</h1>
-        <a class="featured-cheese" href="./voidstorm.html" target="_self">🚀 Neon Voidstorm — NEW GAME! 🌌 CLICK HERE TO PLAY! 🚀<small>Survive endless waves, level up with epic upgrades, build a monster ship and defeat the Void Titan boss every 5 waves!</small></a>
         <div class="games-grid">
-            <div class="game-card featured-card">
-                <h2 class="game-title">🚀 Neon Voidstorm 🌌 — NEW GAME!</h2>
+            <div class="game-card">
+                <h2 class="game-title">🚀 Neon Voidstorm 🌌</h2>
                 <p class="game-description">
                     EXTRA EPIC wave-survival shooter! Pilot the last starfighter, blast 7 enemy types, grab XP shards and pick 1 of 3 upgrades every level — multi-shot, piercing rounds, attack drones &amp; more.
                     Dash through danger, chain kills for a x8 combo, and take down the 👹 VOID TITAN boss every 5 waves!
@@ -341,5 +346,16 @@
             </div>
         </div>
     </div>
+<script>
+  // NEW GAME banners last 3 days only: any element with data-new-until="YYYY-MM-DD"
+  // (the LAST day it may show) is removed automatically after that date.
+  (function(){
+    var now = Date.now();
+    document.querySelectorAll('[data-new-until]').forEach(function(el){
+      var p = el.getAttribute('data-new-until').split('-').map(Number);
+      if(p.length === 3 && now >= new Date(p[0], p[1] - 1, p[2] + 1).getTime()) el.remove();
+    });
+  })();
+</script>
 </body>
 </html>
