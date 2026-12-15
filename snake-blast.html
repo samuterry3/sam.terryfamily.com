@@ -169,6 +169,7 @@
     <div id="modeRow" style="display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;">
       <button type="button" class="skinBtn sel" id="modeOfflineBtn">🤖 Offline + Bots</button>
       <button type="button" class="skinBtn" id="modeOnlineBtn">🌐 Online + Bots</button>
+      <button type="button" class="skinBtn" id="modeGiantBtn" title="Normal play on a GIANT map with 240 bot snakes!">🦕 Normal Play — Giant Map</button>
     </div>
     <div id="roomRow" style="display:none;align-items:center;gap:8px;">
       <span style="font-weight:800;">Room code:</span>
@@ -260,15 +261,18 @@ const SFX={
 el('muteBtn').addEventListener('click',e=>{muted=!muted;e.target.textContent=muted?'🔇 Sound: OFF':'🔊 Sound: ON';});
 
 /* ---------- WORLD (snake.io = one big circle) ---------- */
-const R = 2600;              // arena radius
+const R_NORMAL = 2600, R_GIANT = 9500;   // arena radii: normal map vs giant map
+let R = R_NORMAL;              // arena radius (set per game in startGame)
 const WALL = 34;             // wall thickness (kills on touch)
 const GRID = 130;            // background grid spacing
+const GIANT_BOTS = 240;      // bot snakes on the giant map
+const FOOD_TARGET_NORMAL = 900, FOOD_TARGET_GIANT = 2400;
 let state = 'menu';          // menu | play | dead
 let paused = false;
 let snakes = [], foods = [], orbs = [], particles = [], floaters = [];
 let ghosts = [], ghostByPeer = new Map();   // remote online players, rebuilt locally
 let cam = { x: 0, y: 0, zoom: 1 };
-let time = 0, feedT = 0, shake = 0, playTime = 0;
+let time = 0, feedT = 0, shake = 0, playTime = 0, frameNo = 0;
 let myId = 0;
 let best = parseInt(localStorage.getItem('snakeBlastBest')||'0',10)||0;
 hBest.textContent = best;
@@ -647,7 +651,7 @@ function updateBotChatToggle(){
 }
 function setMode(m){
   const prev=net.mode;
-  net.mode=(m==='online')?'online':'offline';
+  net.mode=(m==='online'||m==='giant')?m:'offline';
   try{ localStorage.setItem('snakeBlastMode',net.mode); }catch(e){}
   if(net.mode==='online'){
     net.botChat=false;
@@ -657,12 +661,14 @@ function setMode(m){
   }
   el('modeOfflineBtn').className='skinBtn'+(net.mode==='offline'?' sel':'');
   el('modeOnlineBtn').className='skinBtn'+(net.mode==='online'?' sel':'');
+  el('modeGiantBtn').className='skinBtn'+(net.mode==='giant'?' sel':'');
   el('roomRow').style.display=(net.mode==='online')?'flex':'none';
   updateChatStatus();
   updateBotChatToggle();
 }
 el('modeOfflineBtn').addEventListener('click',()=>{ ac(); setMode('offline'); });
 el('modeOnlineBtn').addEventListener('click',()=>{ ac(); setMode('online'); });
+el('modeGiantBtn').addEventListener('click',()=>{ ac(); setMode('giant'); startGame(); });
 el('botChatToggle').addEventListener('click',()=>{
   ac();
   if(net.mode==='online'){ updateBotChatToggle(); addChatSys('🤖 Bots can\'t chat in Online play'); return; }
@@ -868,7 +874,7 @@ function makeSnake(id, name, color, isPlayer){
     alive: true, respawnT: 0,
     score: startLen, eaten: 0, kills: 0,
     boosting: false,
-    aiT: 0, aiTarget: null, aiAggro: null,
+    aiT: Math.random()*0.6, aiTarget: null, aiAggro: null,
     invuln: isPlayer ? 2.0 : 0,
     killedBy: '', killedByColor: '#fff',
     spawnT: time
@@ -877,19 +883,25 @@ function makeSnake(id, name, color, isPlayer){
 
 function startGame(){
   readNickname();
+  const isGiant=(net.mode==='giant');
+  R=isGiant?R_GIANT:R_NORMAL;
   foods=[]; orbs=[]; particles=[]; floaters=[];
-  for(let i=0;i<950;i++) spawnPellet(true);
+  const startFoods=isGiant?FOOD_TARGET_GIANT:950;
+  for(let i=0;i<startFoods;i++) spawnPellet(true);
   snakes=[];
   const me = makeSnake(0, playerName, '#35d63f', true);
   snakes.push(me);
   myId=0;
-  for(let i=0;i<14;i++){
-    snakes.push(makeSnake(i+1, BOT_NAMES[i%BOT_NAMES.length], BOT_COLORS[i%BOT_COLORS.length], false));
+  const botCount=isGiant?GIANT_BOTS:14;
+  for(let i=0;i<botCount;i++){
+    const nm=BOT_NAMES[i%BOT_NAMES.length]+(i>=BOT_NAMES.length?' #'+(i+1):'');
+    snakes.push(makeSnake(i+1, nm, BOT_COLORS[i%BOT_COLORS.length], false));
   }
   time=0; shake=0; playTime=0; paused=false; state='play'; eatCombo=0;
   menu.style.display='none'; deadBox.style.display='none';
   el('pauseBtn').textContent='⏸ Pause (P)';
   cam.x=me.x; cam.y=me.y; cam.zoom=1;
+  if(isGiant){ for(let i=0;i<700;i++) spawnPellet(false); }   // density around the player on the huge map
   say('🟢 Eat pellets to grow! Make THEM hit YOU! 🔴 Avoid the red wall!');
   SFX.kill();
   botIdleT=rand(5,9);
@@ -1133,7 +1145,9 @@ function botAI(s, dt){
     if(Math.abs(diff)>0.4){ s.targetAngle = toC + rand(-0.3,0.3); }
     s.boosting=false;
   }
-  // body avoidance: look ahead, veer away
+  // body avoidance: look ahead, veer away (staggered on crowded maps: each bot
+  // scans every ~3rd frame so 240 bots stay smooth; ~20Hz avoidance is plenty)
+  if(snakes.length>40&&((s.id+frameNo)%3!==0)) return;
   const look=150;
   const ax=s.x+Math.cos(s.angle)*look, ay=s.y+Math.sin(s.angle)*look;
   for(const o of others){
@@ -1218,6 +1232,7 @@ function distSegSeg2(ax,ay,bx,by,cx,cy,dx,dy){
 }
 
 function update(dt){
+  frameNo++;
   time+=dt; playTime+=dt;
   if(feedT>0){feedT--;if(feedT===0)feed.textContent='';}
   if(shake>0){shake*=0.9;if(shake<0.3)shake=0;}
@@ -1241,38 +1256,55 @@ function update(dt){
   snakes.forEach(s=>{ if(s.alive)moveSnake(s,dt); });
   updateGhosts(dt);   // remote players: interpolate + rebuild bodies before collisions
 
-  // eating
+  // eating — spatial grid so hundreds of bots don't each scan every pellet
+  // (cells are 120px, larger than the max eat radius ~41px, so checking the
+  // 3x3 neighboring cells finds everything the old full scan found).
+  // Eaten items are collected in a Set (first snake in order wins, as before)
+  // and filtered out afterwards, keeping grid indices valid while eating.
+  const CELL=120, foodGrid=new Map(), orbGrid=new Map();
+  const gridAdd=(map,x,y,obj)=>{ const k=Math.floor(x/CELL)+','+Math.floor(y/CELL); let a=map.get(k); if(!a){ a=[]; map.set(k,a); } a.push(obj); };
+  for(const f of foods) gridAdd(foodGrid,f.x,f.y,f);
+  for(const o of orbs) gridAdd(orbGrid,o.x,o.y,o);
+  const eatenFoods=new Set(), eatenOrbs=new Set();
+  function gridNear(map,x,y,cb){
+    const cx=Math.floor(x/CELL), cy=Math.floor(y/CELL);
+    for(let gy=cy-1;gy<=cy+1;gy++) for(let gx=cx-1;gx<=cx+1;gx++){
+      const a=map.get(gx+','+gy);
+      if(a) for(const o of a) cb(o);
+    }
+  }
   snakes.forEach(s=>{
     if(!s.alive)return;
     const wasLen=s.targetLen;
     const eatR=s.thick+11;
-    for(let i=orbs.length-1;i>=0;i--){
-      const o=orbs[i];
-      if(o.t>0)continue;
+    gridNear(orbGrid,s.x,s.y,o=>{
+      if(eatenOrbs.has(o)||o.t>0) return;
       const rr=eatR+o.r;
       if(dist2(s.x,s.y,o.x,o.y) < rr*rr){
-        orbs.splice(i,1);
+        eatenOrbs.add(o);
         s.targetLen=Math.min(900,s.targetLen+o.value); s.eaten+=o.value;
         if(s.isPlayer){ comboBlip(); if(o.value>=3)SFX.bigEat(); }
         particles.push({x:o.x,y:o.y,vx:rand(-60,60),vy:rand(-60,60),life:13,max:13,color:o.color,size:3});
       }
-    }
-    for(let i=foods.length-1;i>=0;i--){
-      const f=foods[i];
+    });
+    gridNear(foodGrid,s.x,s.y,f=>{
+      if(eatenFoods.has(f)) return;
       if(dist2(s.x,s.y,f.x,f.y) < eatR*eatR){
-        foods.splice(i,1);
+        eatenFoods.add(f);
         s.targetLen=Math.min(900,s.targetLen+1); s.eaten+=1;
         if(s.isPlayer)comboBlip();
       }
-    }
+    });
     if(s.isPlayer){
       for(const m of [50,100,200,300,500]){
         if(wasLen<m&&s.targetLen>=m){ showBanner('📏 LENGTH '+m+'!', m>=200?'UNSTOPPABLE! Keep eating!':'Keep eating to grow!'); SFX.kill(); break; }
       }
     }
   });
+  if(eatenFoods.size) foods=foods.filter(f=>!eatenFoods.has(f));
+  if(eatenOrbs.size) orbs=orbs.filter(o=>!eatenOrbs.has(o));
   if(eatComboT>0){ eatComboT-=dt; if(eatComboT<=0)eatCombo=0; }
-  while(foods.length<900) spawnPellet(false);
+  while(foods.length<(R===R_GIANT?FOOD_TARGET_GIANT:FOOD_TARGET_NORMAL)) spawnPellet(false);
 
   // ---- collisions: snake.io rules ----
   // Bodies move as a chain of segments 8px apart. Collision must check
@@ -1464,8 +1496,10 @@ function render(dt){
   // grid
   ctx.strokeStyle='rgba(150,115,60,0.28)'; ctx.lineWidth=2;
   ctx.beginPath();
-  for(let x=-R;x<=R;x+=GRID){ ctx.moveTo(x,-R); ctx.lineTo(x,R); }
-  for(let y=-R;y<=R;y+=GRID){ ctx.moveTo(-R,y); ctx.lineTo(R,y); }
+  const gx0=Math.max(-R,cam.x-VW/2/cam.zoom-GRID), gx1=Math.min(R,cam.x+VW/2/cam.zoom+GRID);
+  const gy0=Math.max(-R,cam.y-VH/2/cam.zoom-GRID), gy1=Math.min(R,cam.y+VH/2/cam.zoom+GRID);
+  for(let x=Math.ceil(gx0/GRID)*GRID;x<=gx1;x+=GRID){ ctx.moveTo(x,gy0); ctx.lineTo(x,gy1); }
+  for(let y=Math.ceil(gy0/GRID)*GRID;y<=gy1;y+=GRID){ ctx.moveTo(gx0,y); ctx.lineTo(gx1,y); }
   ctx.stroke();
   // faint vignette dots like snake.io floor
   ctx.fillStyle='rgba(150,115,60,0.18)';
@@ -1508,6 +1542,8 @@ function render(dt){
   // snakes: tail → head (local snakes + remote-player ghosts, same drawing)
   for(const s of snakes.concat(ghosts)){
     if(!s.alive)continue;
+    // skip snakes whose whole body is off-screen (tail is at most (n-1)*8 from the head)
+    if(!visible(s.x,s.y,Math.max(80,s.segs.length*8))) continue;
     const n=s.segs.length;
     const blink = s.invuln>0 && ((time*8|0)%2===0);
     ctx.save();
