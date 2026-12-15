@@ -71,7 +71,8 @@
   #banner p { margin: 2px 0 0 0; font-size: 15px; font-weight: 800; color: #ffe27a; text-shadow: 0 2px 4px #000; }
   #skinPreview { border-radius: 10px; border: 2px solid rgba(77,255,106,.4); background: #f2e8c9; max-width: 100%; height: 72px; width: auto; }
   #customPanel { background: rgba(255,255,255,.07); border: 1px solid rgba(120,255,150,.35); border-radius: 12px;
-    padding: 8px 12px; display: flex; flex-direction: column; gap: 7px; max-width: 640px; }
+    padding: 8px 12px; display: none; flex-direction: column; gap: 7px; max-width: 640px; }
+  #customPanel.show { display: flex; }   /* designer controls only appear on the My Design skin */
   #customPanel .customRow { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; font-size: 13px; font-weight: 700; }
   #customPanel input[type="color"] { width: 44px; height: 26px; border: 2px solid rgba(255,255,255,.4); border-radius: 8px; background: none; padding: 0; vertical-align: middle; cursor: pointer; }
   #customPanel input[type="range"] { vertical-align: middle; accent-color: #4dff6a; }
@@ -344,6 +345,7 @@ function setSkin(id){
   const me = snakes[myId];
   if(me && me.isPlayer && me.alive){ me.skin=id; if(id==='custom') me.custom={...playerCustom}; }
   renderSkinRows();
+  updateCustomUI();   // show designer only on My Design, hide it on preset skins
 }
 function renderSkinRows(){
   const row=el('skinRow'); if(!row)return; row.innerHTML='';
@@ -365,6 +367,10 @@ el('skinNext').addEventListener('click',()=>{ac();cycleSkin(1);});
 /* custom designer controls: any change switches you to 🎨 My Design + saves it */
 const CUSTOM_PAT_BTNS=[['customPatSolid','solid'],['customPatStripes','stripes'],['customPatSpots','spots'],['customPatRings','rings'],['customPatGradient','gradient']];
 function updateCustomUI(){
+  const panel=el('customPanel');
+  if(panel&&panel.classList){
+    if(playerSkin==='custom') panel.classList.add('show'); else panel.classList.remove('show');
+  }
   const b=el('customBase'), a=el('customAccent'), s=el('customSize'), sh=el('customShine'), sv=el('customSizeVal');
   if(b) b.value=playerCustom.base;
   if(a) a.value=playerCustom.accent;
