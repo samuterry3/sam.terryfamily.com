@@ -351,11 +351,11 @@ const BOT_CHAT_LINES=[
   'just lost my whole streak lol',
   'im so big rn its actually scary',
   'whoever is chasing me pls stop 😭',
-  'pellets where are uuu',
+  'balls where are uuu',
   'bro really tried to cut me off',
   'my finger slipped lol my bad',
   'im NOT turning i swear',
-  'collecting pellets like its my job',
+  'eating balls like its my job',
   'that guy almost got me',
   'gg that was close',
   'i keep ending up near the wall help',
@@ -370,11 +370,11 @@ const BOT_CHAT_LINES=[
   'my tail is a roadblock rn sorry',
   'laggg clicked boost too late',
   'its giving... big snake energy',
-  'just here for the pellets fr',
+  'just here for the balls fr',
   'someone clip that turn pls',
   'i saw that 💀',
   'ok who made the wall RED that is so unfair lol',
-  'ez pellets ez life',
+  'ez balls ez life',
   'im small but i have dreams',
   'that wasnt even my final form'
 ];
@@ -388,7 +388,7 @@ const BOT_DEATH_LINES=[
   'that was embarrassing',
   'gg u got me',
   'i was looking at chat 💀',
-  'NOOO my pellets'
+  'NOOO all my balls'
 ];
 const BOT_KILL_LINES=[
   'got u 😎',
@@ -467,7 +467,7 @@ function botIdleChat(){
   const s=pick(bots), me=snakes[myId];
   let line;
   if(me&&me.alive&&s.segs.length>me.segs.length+60) line=pick(['im bigger than u now 👀','coming thru dont test me','big snake behavior rn']);
-  else if(me&&me.alive&&me.segs.length>s.segs.length+80) line=pick(['pls dont eat me im smol','i need pellets asap','u are TOO big stop coming over here 😭']);
+  else if(me&&me.alive&&me.segs.length>s.segs.length+80) line=pick(['pls dont eat me im smol','i need balls asap','u are TOO big stop coming over here 😭']);
   else if(Math.hypot(s.x,s.y)>R-500) line=pick(['ok turning ok turning','WALL WALL WALL','that was way too close to the red thing']);
   else line=pick(BOT_CHAT_LINES);
   botSay(s,line,true);
@@ -524,7 +524,7 @@ function buildBotReply(t,raw,sp){
     }
   }
   if(/\bhow\b/.test(t)){
-    if(/big|grow|long|length/.test(t)) return {topic:'big', follow:'u big yet?', line:pick(['eat every pellet u see lol','just dont die and eat everything','stay away from bodies and vacuum up pellets'])};
+    if(/big|grow|long|length/.test(t)) return {topic:'big', follow:'u big yet?', line:pick(['eat every ball u see lol','just dont die and eat everything','stay away from bodies and vacuum up balls'])};
     if(/turn|steer|control|move/.test(t)) return {topic:'turn', line:pick(['turn early lol','u just gotta turn sharper lol','plan ur turn before u get there'])};
     if(/boost|fast|speed/.test(t)) return {topic:'boost', line:pick(['hold space / click and pray','boost + pray honestly','hold boost and dont hit anything'])};
     if(/die|kill|blast|win|beat/.test(t)) return {topic:'skill', line:pick(['make THEM hit ur body lol','cut them off near the head','stay big and scary'])};
@@ -538,7 +538,7 @@ function buildBotReply(t,raw,sp){
   if(/(school|homework|class|teacher)/.test(t))
     return {topic:'school', line:pick(['school is just a waiting room for snake blast','homework? in THIS economy','i feel u on school fr'])};
   if(/(dog|cat|pet|puppy|kitten)/.test(t))
-    return {topic:'pet', line:pick([echo+' mentioned lets go','pets > pellets honestly','my snake is basically my pet'])};
+    return {topic:'pet', line:pick([echo+' mentioned lets go','pets > balls honestly','my snake is basically my pet'])};
   if(/(minecraft|roblox|fortnite|gaming|this game|snake blast)/.test(t))
     return {topic:'game', line:pick([echo+' mentioned lets go','this game is literally my whole personality rn','best game on here and its not close'])};
   if(/(lag|laggy|glitch|froze|freeze|frozen)/.test(t))
@@ -546,11 +546,11 @@ function buildBotReply(t,raw,sp){
   if(/wall/.test(t))
     return {topic:'wall', follow:'u hit it yet lol', line:pick(['the red wall has beef with everyone','wall deaths dont count (they do)','i hit it once and it changed me'])};
   if(/(team|1v1|race|versus|battle|fight)/.test(t))
-    return {topic:'team', line:pick(['team?? 👀','bet say less','race u to the pellets','1v1 me (jk dont)'])};
+    return {topic:'team', line:pick(['team?? 👀','bet say less','race u to the balls','1v1 me (jk dont)'])};
   if(/(skin|color|colour)/.test(t))
     return {topic:'skin', line:pick(['my color is my personality honestly','skins win games (they dont)','the louder the better'])};
   if(/(die|died|dead|blast|killed|kill|win|won|lose|lost)/.test(t))
-    return {topic:'fight', line:pick(['make THEM hit u lol','get em with the body block','dying is just a pellet donation in disguise','gg next life'])};
+    return {topic:'fight', line:pick(['make THEM hit u lol','get em with the body block','dying is just a ball donation in disguise','gg next life'])};
   if(/(big|huge|small|tiny|long|grow)/.test(t))
     return {topic:'size', follow:'u big yet?', line:pick(['big snake behavior rn','small but dangerous','grow now ask questions later'])};
   if(/(boost|fast|speed|slow)/.test(t))
@@ -915,7 +915,7 @@ function startGame(){
   setTimeout(()=>{
     if(state!=='play') return;
     const bots=snakes.filter(s=>s.alive&&!s.isPlayer);
-    if(bots.length>1) botSay(pick(bots),pick(['glhf all','lets gooo','dibs on the big pellets','try not to die instantly lol']),true);
+    if(bots.length>1) botSay(pick(bots),pick(['glhf all','lets gooo','dibs on the big balls','try not to die instantly lol']),true);
   },2600);
 }
 
