@@ -169,7 +169,7 @@
     <div id="modeRow" style="display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;">
       <button type="button" class="skinBtn sel" id="modeOfflineBtn">🤖 Offline + Bots</button>
       <button type="button" class="skinBtn" id="modeOnlineBtn">🌐 Online + Bots</button>
-      <button type="button" class="skinBtn" id="modeGiantBtn" title="Normal play on a GIANT map with 240 bot snakes!">🦕 Normal Play — Giant Map</button>
+      <button type="button" class="skinBtn" id="modeGiantBtn" title="ONLINE play on a GIANT map with 240 bots (bots don't chat)">🦕 Giant Map — Online</button>
     </div>
     <div id="roomRow" style="display:none;align-items:center;gap:8px;">
       <span style="font-weight:800;">Room code:</span>
@@ -208,7 +208,7 @@
 </div>
 </div>
 <div id="chatBox">
-    <div id="chatHead">💬 Chat <span id="chatStatus">🤖 Offline bots</span><button id="botChatToggle" type="button" title="Bots chat on/off (always off in Online)">🤖 on</button><button id="chatToggle" type="button" title="Hide/show chat">–</button></div>
+    <div id="chatHead">💬 Chat <span id="chatStatus">🤖 Offline bots</span><button id="botChatToggle" type="button" title="Bots chat on/off (always off in Online/giant)">🤖 on</button><button id="chatToggle" type="button" title="Hide/show chat">–</button></div>
   <div id="chatMsgs"></div>
   <form id="chatForm"><input id="chatInput" maxlength="120" placeholder="Message… then Enter" autocomplete="off"><button type="submit">Send</button></form>
 </div>
@@ -433,14 +433,14 @@ function addChat(name,color,text,cls){
 function addChatSys(text){ addChat(null,null,text,'sys'); }
 function botSay(s,text,force){
   if(!s||s.isPlayer||s.isGhost) return;
-  if(net.mode==='online'||!net.botChat) return;   // online play (or 🤖 toggle off): bots don't chat, only real players do
+  if(isOnlineMode()||!net.botChat) return;   // online play (or 🤖 toggle off): bots don't chat, only real players do
   const now=performance.now();
   if(!force && now-lastBotChatAt<2600) return;
   lastBotChatAt=now;
   addChat(s.name,s.color,text);
 }
 function botIdleChat(){
-  if(net.mode==='online'||!net.botChat) return;
+  if(isOnlineMode()||!net.botChat) return;
   const bots=snakes.filter(s=>s.alive&&!s.isPlayer);
   if(!bots.length) return;
   // sometimes two bots just talk to each other, like real players do
@@ -575,7 +575,7 @@ function buildBotReply(t,raw,sp){
   return {topic:'generic', line:pick(['lol','fr tho','real','same tbh','ok wait','thats crazy'])};
 }
 function botReplyToHuman(text){
-  if(net.mode==='online'||!net.botChat) return;
+  if(isOnlineMode()||!net.botChat) return;
   const raw=String(text||'').trim();
   if(!raw) return;
   const t=raw.toLowerCase();
@@ -634,8 +634,11 @@ const net={
 const mqttBrokers=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 let netStateT=0;
 function sanitizeRoom(v){ return String(v||'').toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,16)||'FAMILY'; }
+/* Online and Giant are both networked modes: real players share a room,
+   and bots (which each device simulates locally) never chat in either. */
+function isOnlineMode(){ return net.mode==='online'||net.mode==='giant'; }
 function updateChatStatus(){
-  if(net.mode!=='online'){ chatStatusEl.textContent='🤖 Offline bots'; return; }
+  if(!isOnlineMode()){ chatStatusEl.textContent='🤖 Offline bots'; return; }
   const n=ghosts.filter(g=>g.alive).length+1;
   chatStatusEl.textContent=net.connected?('🌐 Room '+net.room+' • '+n+' playing • bots muted'):('🌐 Room '+net.room+' • connecting…');
 }
@@ -646,32 +649,32 @@ function clearChatLog(){
 }
 function updateBotChatToggle(){
   const b=el('botChatToggle'); if(!b) return;
-  b.textContent=net.mode==='online'?'🤖 muted':(net.botChat?'🤖 on':'🤖 off');
-  b.title=net.mode==='online'?'Bots can\'t chat in Online play':'Toggle bot chat on/off';
+  b.textContent=isOnlineMode()?'🤖 muted':(net.botChat?'🤖 on':'🤖 off');
+  b.title=isOnlineMode()?'Bots can\'t chat in Online/giant play':'Toggle bot chat on/off';
 }
 function setMode(m){
   const prev=net.mode;
   net.mode=(m==='online'||m==='giant')?m:'offline';
   try{ localStorage.setItem('snakeBlastMode',net.mode); }catch(e){}
-  if(net.mode==='online'){
+  if(isOnlineMode()){
     net.botChat=false;
-    if(prev!=='online') clearChatLog();   // drop stale offline bot chatter so it can't look like bots still talk online
+    if(prev!==net.mode) clearChatLog();   // drop stale offline bot chatter so it can't look like bots still talk online
   } else {
     net.botChat=true;
   }
   el('modeOfflineBtn').className='skinBtn'+(net.mode==='offline'?' sel':'');
   el('modeOnlineBtn').className='skinBtn'+(net.mode==='online'?' sel':'');
   el('modeGiantBtn').className='skinBtn'+(net.mode==='giant'?' sel':'');
-  el('roomRow').style.display=(net.mode==='online')?'flex':'none';
+  el('roomRow').style.display=isOnlineMode()?'flex':'none';
   updateChatStatus();
   updateBotChatToggle();
 }
 el('modeOfflineBtn').addEventListener('click',()=>{ ac(); setMode('offline'); });
 el('modeOnlineBtn').addEventListener('click',()=>{ ac(); setMode('online'); });
-el('modeGiantBtn').addEventListener('click',()=>{ ac(); setMode('giant'); startGame(); });
+el('modeGiantBtn').addEventListener('click',()=>{ ac(); setMode('giant'); });   // like Online: pick mode + room code, then PLAY!
 el('botChatToggle').addEventListener('click',()=>{
   ac();
-  if(net.mode==='online'){ updateBotChatToggle(); addChatSys('🤖 Bots can\'t chat in Online play'); return; }
+  if(isOnlineMode()){ updateBotChatToggle(); addChatSys('🤖 Bots can\'t chat in Online/giant play'); return; }
   net.botChat=!net.botChat;
   updateBotChatToggle();
   addChatSys(net.botChat?'🤖 Bot chat ON':'🤖 Bot chat OFF — bots won\'t message');
@@ -905,7 +908,7 @@ function startGame(){
   say('🟢 Eat pellets to grow! Make THEM hit YOU! 🔴 Avoid the red wall!');
   SFX.kill();
   botIdleT=rand(5,9);
-  if(net.mode==='online'){ connectOnline(); }
+  if(isOnlineMode()){ connectOnline(); }
   else { disconnectOnline(true); updateChatStatus(); }
   setTimeout(()=>{
     if(state!=='play') return;
@@ -1421,7 +1424,7 @@ function update(dt){
   // bot chatter + online state stream (~10x/sec)
   botIdleT-=dt;
   if(botIdleT<=0){ botIdleT=rand(6,12); botIdleChat(); }
-  if(net.mode==='online'&&net.connected){
+  if(isOnlineMode()&&net.connected){
     netStateT+=dt;
     if(netStateT>=0.1){ netStateT=0; publishState(); }
   }
