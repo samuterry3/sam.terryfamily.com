@@ -98,8 +98,11 @@
   .statBox span { font-size: 12px; color: #aaa; font-weight: 700; letter-spacing: 1px; }
   .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin: 0 2px; vertical-align: middle; }
   #legend { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; font-size: 12.5px; color: #ccc; margin-top: 6px; }
-  /* chat panel: a sidebar next to the game (stacks below it on narrow screens) */
-  #chatBox { flex: 0 0 272px; display: flex; flex-direction: column; min-height: 0;
+  /* chat panel: a SMALL sidebar next to the game showing just the latest few
+     messages (fixed height — never stretches/grows with the layout or content;
+     older messages scroll inside). Stacks below the game on narrow screens. */
+  #chatBox { flex: 0 0 272px; align-self: flex-start; height: 216px;
+    display: flex; flex-direction: column; min-height: 0;
     background: rgba(8,12,8,.72); border: 1px solid rgba(120,255,150,.35); border-radius: 12px;
     color: #fff; font-size: 12.5px; overflow: hidden; box-shadow: 0 3px 14px rgba(0,0,0,.35); }
   #chatHead { display: flex; align-items: center; gap: 6px; padding: 6px 10px; font-weight: 800;
@@ -107,7 +110,7 @@
   #chatStatus { font-weight: 600; color: #bfe8c8; font-size: 11px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #chatToggle { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.25);
     border-radius: 8px; width: 24px; height: 22px; cursor: pointer; font-weight: 900; line-height: 1; }
-  #chatMsgs { flex: 1; min-height: 120px; overflow-y: auto; padding: 7px 9px; display: flex; flex-direction: column; gap: 3px; }
+  #chatMsgs { flex: 1; min-height: 0; overflow-y: auto; padding: 7px 9px; display: flex; flex-direction: column; gap: 3px; }
   #chatMsgs .msg { line-height: 1.35; word-break: break-word; }
   #chatMsgs .who { font-weight: 900; }
   #chatMsgs .sys { color: #ffd93d; font-style: italic; text-align: center; }
@@ -118,11 +121,11 @@
   #chatInput::placeholder { color: #9db8a4; }
   #chatForm button { background: #22c55e; color: #fff; border: none; padding: 0 12px; font-weight: 800; cursor: pointer; }
   #chatBox.collapsed #chatMsgs, #chatBox.collapsed #chatForm { display: none; }
-  #chatBox.collapsed { align-self: flex-start; }
+  #chatBox.collapsed { align-self: flex-start; height: auto; }
   @media (max-width: 900px) {
     #layout { flex-direction: column; align-items: stretch; }
-    #chatBox { flex: none; width: 100%; }
-    #chatMsgs { flex: none; height: 120px; }
+    #chatBox { flex: none; align-self: stretch; width: 100%; height: 196px; }
+    #chatMsgs { flex: 1; height: auto; min-height: 0; }
   }
   #roomInput { padding: 8px 12px; font-size: 14px; font-weight: 800; text-align: center; border-radius: 999px;
     border: 2px solid rgba(255,255,255,.3); background: rgba(0,0,0,.5); color: white; outline: none; width: 150px; text-transform: uppercase; }
