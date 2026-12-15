@@ -167,9 +167,10 @@
     <input id="nickInput" maxlength="12" placeholder="Nickname" autocomplete="off">
     <div style="margin-top:10px;font-weight:800;color:#4dff6a;letter-spacing:1px;">🌐 GAME MODE</div>
     <div id="modeRow" style="display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;">
-      <button type="button" class="skinBtn sel" id="modeOfflineBtn">🤖 Offline + Bots</button>
-      <button type="button" class="skinBtn" id="modeOnlineBtn">🌐 Online + Bots</button>
-      <button type="button" class="skinBtn" id="modeGiantBtn" title="ONLINE play on a GIANT map with 240 bots (bots don't chat)">🦕 Giant Map — Online</button>
+      <button type="button" class="skinBtn sel" id="modeOfflineBtn" title="Normal play with 14 bots">🤖 Offline</button>
+      <button type="button" class="skinBtn" id="modeOnlineBtn" title="Play online with friends + bots">🌐 Online</button>
+      <button type="button" class="skinBtn" id="modeGiant1Btn" title="Online GIANT map room 1 — no code needed, bots don't chat">🦕 Giant Map 1</button>
+      <button type="button" class="skinBtn" id="modeGiant2Btn" title="Online GIANT map room 2 — no code needed, bots don't chat">🦕 Giant Map 2</button>
     </div>
     <div id="roomRow" style="display:none;align-items:center;gap:8px;">
       <span style="font-weight:800;">Room code:</span>
@@ -629,7 +630,8 @@ const net={
   room:'', _room:'',
   id:'p'+Math.random().toString(36).slice(2,9)+Date.now().toString(36),
   client:null, connected:false, session:0, chatTopic:'', stateTopic:'',
-  botChat:true   // bots may chat offline; forced off (and toggle locked) while online
+  botChat:true,   // bots may chat offline; forced off (and toggle locked) while online/giant
+  giantRoom:((localStorage.getItem('snakeBlastGiantRoom')==='GIANT2')?'GIANT2':'GIANT1')   // preset giant rooms — no typing a code
 };
 const mqttBrokers=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 let netStateT=0;
@@ -664,14 +666,22 @@ function setMode(m){
   }
   el('modeOfflineBtn').className='skinBtn'+(net.mode==='offline'?' sel':'');
   el('modeOnlineBtn').className='skinBtn'+(net.mode==='online'?' sel':'');
-  el('modeGiantBtn').className='skinBtn'+(net.mode==='giant'?' sel':'');
-  el('roomRow').style.display=isOnlineMode()?'flex':'none';
+  el('modeGiant1Btn').className='skinBtn'+(net.mode==='giant'&&net.giantRoom==='GIANT1'?' sel':'');
+  el('modeGiant2Btn').className='skinBtn'+(net.mode==='giant'&&net.giantRoom==='GIANT2'?' sel':'');
+  el('roomRow').style.display=(net.mode==='online')?'flex':'none';   // giant rooms are preset buttons — no code to type
   updateChatStatus();
   updateBotChatToggle();
 }
 el('modeOfflineBtn').addEventListener('click',()=>{ ac(); setMode('offline'); });
 el('modeOnlineBtn').addEventListener('click',()=>{ ac(); setMode('online'); });
-el('modeGiantBtn').addEventListener('click',()=>{ ac(); setMode('giant'); });   // like Online: pick mode + room code, then PLAY!
+function pickGiant(room){
+  net.giantRoom=room;
+  try{ localStorage.setItem('snakeBlastGiantRoom',room); }catch(e){}
+  setMode('giant');
+  startGame();   // preset room — straight onto that giant map, no code to type
+}
+el('modeGiant1Btn').addEventListener('click',()=>{ ac(); pickGiant('GIANT1'); });
+el('modeGiant2Btn').addEventListener('click',()=>{ ac(); pickGiant('GIANT2'); });
 el('botChatToggle').addEventListener('click',()=>{
   ac();
   if(isOnlineMode()){ updateBotChatToggle(); addChatSys('🤖 Bots can\'t chat in Online/giant play'); return; }
@@ -702,8 +712,12 @@ function disconnectOnline(silent){
   if(!silent) updateChatStatus();
 }
 function connectOnline(){
-  net.room=sanitizeRoom(el('roomInput').value||localStorage.getItem('snakeBlastRoom')||'FAMILY');
-  try{ localStorage.setItem('snakeBlastRoom',net.room); }catch(e){}
+  if(net.mode==='giant'){
+    net.room=net.giantRoom||'GIANT1';   // preset giant room from the Giant Map 1/2 buttons
+  } else {
+    net.room=sanitizeRoom(el('roomInput').value||localStorage.getItem('snakeBlastRoom')||'FAMILY');
+    try{ localStorage.setItem('snakeBlastRoom',net.room); }catch(e){}
+  }
   if(net.client&&net.connected&&net._room===net.room){ publishState(); return; }
   if(typeof mqtt==='undefined'){ addChatSys('🌐 Online library failed to load — playing with offline bots.'); return; }
   disconnectOnline(true);
