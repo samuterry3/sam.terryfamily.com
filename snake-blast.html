@@ -335,20 +335,77 @@ function pick(a){ return a[(Math.random()*a.length)|0]; }
 /* ---------- CHAT (bots in every mode + real players online) ---------- */
 const chatMsgsEl=el('chatMsgs'), chatInputEl=el('chatInput'), chatStatusEl=el('chatStatus');
 let lastBotChatAt=0, botIdleT=5;
+/* Bot lines are written the way real players type in snake.io chat: short,
+   mostly lowercase, casual, sometimes a typo — not announcements. */
 const BOT_CHAT_LINES=[
-  '🟢 Pellets... pellets everywhere...',
-  'I am going to be SO big soon 👑',
-  'Anyone else scared of the middle? 😅',
-  'Boosting makes everything better ⚡',
-  'My tail is basically a wall now 🐍',
-  'Eating good today 😋',
-  'Nice day for a slither ☀️',
-  'Stay away from my pellets!!',
-  'Who turned the arena into a circle shape 🤔',
-  'Length check: looking PROUD 📏'
+  'anyone else lagging rn',
+  'just lost my whole streak lol',
+  'im so big rn its actually scary',
+  'whoever is chasing me pls stop 😭',
+  'pellets where are uuu',
+  'bro really tried to cut me off',
+  'my finger slipped lol my bad',
+  'im NOT turning i swear',
+  'collecting pellets like its my job',
+  'that guy almost got me',
+  'gg that was close',
+  'i keep ending up near the wall help',
+  'boosting is the only way to travel',
+  'someone grow me a snack pile pls',
+  'ok i am officially lost in the middle',
+  'that turn was accidentallly clean',
+  'do NOT cross in front of me i am not stopping',
+  'i blinked and grew 20 lol',
+  'real ones remember the small snake era',
+  'if i die to the wall again im quitting (i wont)',
+  'my tail is a roadblock rn sorry',
+  'laggg clicked boost too late',
+  'its giving... big snake energy',
+  'just here for the pellets fr',
+  'someone clip that turn pls',
+  'i saw that 💀',
+  'ok who made the wall RED that is so unfair lol',
+  'ez pellets ez life',
+  'im small but i have dreams',
+  'that wasnt even my final form'
 ];
-const BOT_DEATH_LINES=['💥 Ahh, you got me!','Nooo my pellets! 😭','I blinked! I swear!','That escalated quickly...','Worth it. Probably.'];
-const BOT_KILL_LINES=['💥 Gotcha!','BOOM. That\'s mine 😎','Did you see that?!','Another one blasted! 💥','Too slow! ⚡'];
+const BOT_DEATH_LINES=[
+  'nooo i had so much 😭',
+  'oops 😅',
+  'rip me',
+  'how did i miss that turn',
+  'i knew that was gonna happen lol',
+  'my bad fr',
+  'that was embarrassing',
+  'gg u got me',
+  'i was looking at chat 💀',
+  'NOOO my pellets'
+];
+const BOT_KILL_LINES=[
+  'got u 😎',
+  'gg',
+  'sorry not sorry',
+  'ez',
+  'thats what u get for cutting me off',
+  'oops 😅',
+  'lets gooo',
+  'did u see that??',
+  'too slow lol',
+  'mine now 🟢'
+];
+/* bot-to-bot little conversations: [first bot says, second bot replies] */
+const BOT_BANTER=[
+  ['lag is so bad rn','fr my snake keeps stopping'],
+  ['im huge','pics or it didnt happen'],
+  ['who keeps chasing me','probably me sorry'],
+  ['anyone got a snack pile','there is one by the wall trust'],
+  ['gg last round','gg wp'],
+  ['i hate the wall sm','same. so red. so close'],
+  ['lets team','?? team against who lol'],
+  ['i am lost','just follow the big snakes'],
+  ['that guy is HUGE','run. just run'],
+  ['boost gang rise up','boost gang gang']
+];
 function addChat(name,color,text,cls){
   // textContent / createTextNode only, never innerHTML: names and text can arrive from the network
   const d=document.createElement('div');
@@ -375,24 +432,42 @@ function botSay(s,text,force){
 function botIdleChat(){
   const bots=snakes.filter(s=>s.alive&&!s.isPlayer);
   if(!bots.length) return;
+  // sometimes two bots just talk to each other, like real players do
+  if(bots.length>1&&Math.random()<0.35){
+    const pair=pick(BOT_BANTER);
+    const first=pick(bots);
+    let second=pick(bots);
+    if(second===first) second=bots.find(b=>b!==first)||first;
+    botSay(first,pair[0],true);
+    setTimeout(()=>{
+      if(state!=='play'||!second.alive) return;
+      botSay(second,pair[1],true);
+    }, rand(900,2400));
+    return;
+  }
   const s=pick(bots), me=snakes[myId];
   let line;
-  if(me&&me.alive&&s.segs.length>me.segs.length+60) line=pick(['👑 I am BIGGER than you now!','Watch out, coming through! 😎','Size matters. Just saying.']);
-  else if(me&&me.alive&&me.segs.length>s.segs.length+80) line=pick(['😱 Please don\'t eat me','I need more pellets... 🟢','You are TOO BIG. Running away!']);
-  else if(Math.hypot(s.x,s.y)>R-500) line=pick(['🔴 Too close to the wall!','Turning! Turning!','The red wall is lava! 🔥']);
+  if(me&&me.alive&&s.segs.length>me.segs.length+60) line=pick(['im bigger than u now 👀','coming thru dont test me','big snake behavior rn']);
+  else if(me&&me.alive&&me.segs.length>s.segs.length+80) line=pick(['pls dont eat me im smol','i need pellets asap','u are TOO big stop coming over here 😭']);
+  else if(Math.hypot(s.x,s.y)>R-500) line=pick(['ok turning ok turning','WALL WALL WALL','that was way too close to the red thing']);
   else line=pick(BOT_CHAT_LINES);
   botSay(s,line,true);
 }
 function botReplyToHuman(text){
   const t=String(text||'').toLowerCase();
   let pool;
-  if(/\b(hi|hello|hey|yo)\b/.test(t)) pool=['👋 Hiii!','Hey hey! 🐍','Hellooo! Eat any good pellets today?'];
-  else if(t.includes('bye')) pool=['Bye! 👋','Later! Don\'t blast too hard 💥'];
-  else if(t.includes('big')||t.includes('grow')) pool=['Eat pellets, stay away from bodies! 🟢','Getting big is the whole game 👑'];
-  else if(t.includes('kill')||t.includes('blast')) pool=['Make THEM hit YOU 💥','Pro tip: cut them off with your body!'];
-  else if(t.includes('help')) pool=['Stay out of the middle of snakes! 🐍','Boost away from walls! ⚡'];
-  else if(t.includes('?')) pool=['Hmm... good question 🤔','Maybe! Keep eating and find out 🟢'];
-  else pool=['lol 😂','👍','Nice!','Right?? 🐍','OOOOH interesting 👀','I was just thinking that!'];
+  if(/\b(hi|hello|hey|yo)\b/.test(t)) pool=['hey','yo whats up','hi hi','hellooo','sup'];
+  else if(t.includes('bye')) pool=['bye 👋','later','cya dont die lol'];
+  else if(t.includes('gg')) pool=['gg','gg wp','ggs all round'];
+  else if(t.includes('lol')) pool=['lol fr','😂','lmao'];
+  else if(t.includes('sorry')) pool=['ur good','all good dw','np np'];
+  else if(t.includes('team')) pool=['team?? 👀','bet. team mode','team against who lol'];
+  else if(t.includes('big')||t.includes('grow')) pool=['just keep eating pellets lol','become the problem','big = scary = good'];
+  else if(t.includes('kill')||t.includes('blast')) pool=['make THEM hit u lol','cut them off with ur tail','get em with the body block'];
+  else if(t.includes('how')) pool=['idk honestly','u just gotta turn sharper lol','boost + pray'];
+  else if(t.includes('help')) pool=['run 😭','boost away from the wall!!','dont cross in front of anyone'];
+  else if(t.includes('?')) pool=['idk','maybe??','good question lol','ask someone bigger than u'];
+  else pool=['lol','fr tho','real','💀','wait actually thats so true','same tbh','ok wait','thats crazy','nah bc same','lmao yes'];
   setTimeout(()=>{
     if(state!=='play') return;
     const bots=snakes.filter(s=>s.alive&&!s.isPlayer);
@@ -676,12 +751,12 @@ function startGame(){
   setTimeout(()=>{
     if(state!=='play') return;
     const bots=snakes.filter(s=>s.alive&&!s.isPlayer);
-    if(bots.length) botSay(pick(bots),pick(['👋 Hi '+playerName+'!','New snake in the arena! 🐍','Let\'s gooo! ⚡']),true);
+    if(bots.length) botSay(pick(bots),pick(['hey '+playerName,'yo a new snake','hi hi','sup']),true);
   },900);
   setTimeout(()=>{
     if(state!=='play') return;
     const bots=snakes.filter(s=>s.alive&&!s.isPlayer);
-    if(bots.length>1) botSay(pick(bots),pick(['Gl hf everyone!','I call dibs on the big pellets 🟢','Watch your heads out there 💥']),true);
+    if(bots.length>1) botSay(pick(bots),pick(['glhf all','lets gooo','dibs on the big pellets','try not to die instantly lol']),true);
   },2600);
 }
 
