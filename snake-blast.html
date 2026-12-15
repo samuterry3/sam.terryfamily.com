@@ -180,6 +180,7 @@
     <div style="margin-top:10px;font-weight:800;color:#4dff6a;letter-spacing:1px;">🌐 GAME MODE</div>
     <div id="modeRow" style="display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;">
       <button type="button" class="skinBtn sel" id="modeOfflineBtn" title="Normal play with 14 bots">🤖 Offline</button>
+      <button type="button" class="skinBtn" id="modeGoldenBtn" title="Online room where the ✨ Golden Snake appears again and again — no code needed, bots don't chat">✨ Golden Snake</button>
       <button type="button" class="skinBtn" id="modeOnlineBtn" title="Play online with friends + bots">🌐 Online</button>
       <button type="button" class="skinBtn" id="modeGiant1Btn" title="Online GIANT map room 1 — no code needed, bots don't chat">🦕 Giant Map 1</button>
       <button type="button" class="skinBtn" id="modeGiant2Btn" title="Online GIANT map room 2 — no code needed, bots don't chat">🦕 Giant Map 2</button>
@@ -329,15 +330,15 @@ let best = parseInt(localStorage.getItem('snakeBlastBest')||'0',10)||0;
 hBest.textContent = best;
 el('menuBest').textContent = '🏆 Best: ' + best;
 /* lifetime stats + per-mode bests + missions that unlock designer gear */
-let blastStats={eaten:0,kills:0,maxLen:0,bestNormal:0,bestOnline:0,bestGiant:0,bestTeam:0};
+let blastStats={eaten:0,kills:0,maxLen:0,bestNormal:0,bestOnline:0,bestGiant:0,bestTeam:0,bestGolden:0};
 let statsDirty=false;
 try{
   const sv=JSON.parse(localStorage.getItem('snakeBlastStats')||'null');
   if(sv) for(const k in blastStats){ const n=+sv[k]; if(Number.isFinite(n)&&n>0) blastStats[k]=n; }
 }catch(e){}
-if(!localStorage.getItem('snakeBlastStats')){ blastStats.bestNormal=best; blastStats.bestOnline=best; blastStats.bestGiant=best; blastStats.bestTeam=best; }
+if(!localStorage.getItem('snakeBlastStats')){ blastStats.bestNormal=best; blastStats.bestOnline=best; blastStats.bestGiant=best; blastStats.bestTeam=best; blastStats.bestGolden=best; }
 function saveStats(){ try{ localStorage.setItem('snakeBlastStats',JSON.stringify(blastStats)); }catch(e){} statsDirty=false; }
-function currentBestKey(){ return net.mode==='giant'?'bestGiant':net.mode==='online'?'bestOnline':net.mode==='team'?'bestTeam':'bestNormal'; }
+function currentBestKey(){ return net.mode==='giant'?'bestGiant':net.mode==='online'?'bestOnline':net.mode==='team'?'bestTeam':net.mode==='golden'?'bestGolden':'bestNormal'; }
 function currentBest(){ return blastStats[currentBestKey()]|0; }
 const MISSIONS=[
   {id:'eat100', label:'Eat 100 balls', stat:'eaten', target:100, reward:'hat-flower', rewardLabel:'🌸 Flower hat'},
@@ -870,7 +871,7 @@ el('chatToggle').addEventListener('click',e=>{
    trail IS its body). Humans + chat are shared; each browser still simulates its own
    bots. Every incoming value is validated/clamped before use. */
 const net={
-  mode:['online','giant','team'].includes(localStorage.getItem('snakeBlastMode'))?localStorage.getItem('snakeBlastMode'):'offline',
+  mode:['online','giant','team','golden'].includes(localStorage.getItem('snakeBlastMode'))?localStorage.getItem('snakeBlastMode'):'offline',
   room:'', _room:'',
   id:'p'+Math.random().toString(36).slice(2,9)+Date.now().toString(36),
   client:null, connected:false, session:0, chatTopic:'', stateTopic:'',
@@ -882,7 +883,7 @@ let netStateT=0;
 function sanitizeRoom(v){ return String(v||'').toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,16)||'FAMILY'; }
 /* Online and Giant are both networked modes: real players share a room,
    and bots (which each device simulates locally) never chat in either. */
-function isOnlineMode(){ return net.mode==='online'||net.mode==='giant'; }
+function isOnlineMode(){ return net.mode==='online'||net.mode==='giant'||net.mode==='golden'; }
 function updateChatStatus(){
   if(!isOnlineMode()){ chatStatusEl.textContent='🤖 Offline bots'; return; }
   const n=ghosts.filter(g=>g.alive).length+1;
@@ -900,7 +901,7 @@ function updateBotChatToggle(){
 }
 function setMode(m){
   const prev=net.mode;
-  net.mode=(m==='online'||m==='giant'||m==='team')?m:'offline';
+  net.mode=(m==='online'||m==='giant'||m==='team'||m==='golden')?m:'offline';
   try{ localStorage.setItem('snakeBlastMode',net.mode); }catch(e){}
   if(isOnlineMode()){
     net.botChat=false;
@@ -909,6 +910,7 @@ function setMode(m){
     net.botChat=true;
   }
   el('modeOfflineBtn').className='skinBtn'+(net.mode==='offline'?' sel':'');
+  el('modeGoldenBtn').className='skinBtn'+(net.mode==='golden'?' sel':'');
   el('modeOnlineBtn').className='skinBtn'+(net.mode==='online'?' sel':'');
   el('modeGiant1Btn').className='skinBtn'+(net.mode==='giant'&&net.giantRoom==='GIANT1'?' sel':'');
   el('modeGiant2Btn').className='skinBtn'+(net.mode==='giant'&&net.giantRoom==='GIANT2'?' sel':'');
@@ -930,6 +932,12 @@ function pickGiant(room){
 }
 el('modeGiant1Btn').addEventListener('click',()=>{ ac(); pickGiant('GIANT1'); });
 el('modeGiant2Btn').addEventListener('click',()=>{ ac(); pickGiant('GIANT2'); });
+function pickGolden(){
+  net.room='GOLDEN';
+  setMode('golden');
+  startGame();   // preset GOLDEN room — straight in, no code to type
+}
+el('modeGoldenBtn').addEventListener('click',()=>{ ac(); pickGolden(); });
 el('botChatToggle').addEventListener('click',()=>{
   ac();
   if(isOnlineMode()){ updateBotChatToggle(); addChatSys('🤖 Bots can\'t chat in Online/giant play'); return; }
@@ -964,6 +972,8 @@ function disconnectOnline(silent){
 function connectOnline(){
   if(net.mode==='giant'){
     net.room=net.giantRoom||'GIANT1';   // preset giant room from the Giant Map 1/2 buttons
+  } else if(net.mode==='golden'){
+    net.room='GOLDEN';   // preset golden-snake room from the ✨ Golden Snake button
   } else {
     net.room=sanitizeRoom(el('roomInput').value||localStorage.getItem('snakeBlastRoom')||'FAMILY');
     try{ localStorage.setItem('snakeBlastRoom',net.room); }catch(e){}
@@ -1190,7 +1200,7 @@ function startGame(){
   say('🟢 Eat pellets to grow! Make THEM hit YOU! 🔴 Avoid the red wall!');
   SFX.kill();
   botIdleT=rand(5,9);
-  goldenNextT=rand(18,30); goldenActive=null;
+  goldenNextT=(net.mode==='golden')?4:rand(18,30); goldenActive=null;   // golden room: first one shows up fast
   if(isOnlineMode()){ connectOnline(); }
   else { disconnectOnline(true); ghosts.length=0; ghostByPeer.clear(); updateChatStatus(); }
   setTimeout(()=>{
@@ -1249,7 +1259,7 @@ function clearGolden(s,revert){
   }
   s.golden=false; s.goldenT=0; s.goldenOrig=null;
   if(goldenActive===s) goldenActive=null;
-  goldenNextT=rand(35,60);
+  goldenNextT=(net.mode==='golden')?rand(6,12):rand(35,60);   // golden room: the next one comes back quickly
 }
 function useShield(s){
   if(!s||!s.shield) return false;
