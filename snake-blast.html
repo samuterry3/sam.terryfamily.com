@@ -299,6 +299,7 @@
     </div>
     <div id="menuBest" style="font-weight:800;color:#ffd93d;">🏆 Best: 0</div>
     <p style="font-size:13px"><kbd>Mouse</kbd> steer • hold <kbd>Click</kbd>/<kbd>SPACE</kbd> boost • <kbd>WASD</kbd>/<kbd>←↑↓→</kbd> also steer • 📱 drag = joystick • <kbd>1</kbd>–<kbd>7</kbd> skin • <kbd>P</kbd> pause • 💬 type in the chat box (bots talk back!)</p>
+    <p style="font-size:12px">🎵 Music in-game: <a href="https://music.apple.com/us/album/safespace/6827230094?i=6827230097" target="_blank" rel="noopener" style="color:#6ea8ff;">Safespace — Titus Martinu &amp; the intern</a></p>
   </div>
   <div id="dead">
     <h2 id="deadTitle">💥 GAME OVER! 💥</h2>
@@ -372,7 +373,24 @@ const SFX={
   boom(){ tone(90,0.4,'sawtooth',0.2,-50); },
   boost(){ tone(800,0.08,'sawtooth',0.05,-300); }
 };
-el('muteBtn').addEventListener('click',e=>{muted=!muted;e.target.textContent=muted?'🔇 Sound: OFF':'🔊 Sound: ON';});
+/* background music: "Safespace" by Titus Martinu & the intern — Apple's official
+   preview stream, looped while a game runs (starts from the PLAY click gesture). */
+let bgMusic=null;
+try{
+  if(typeof Audio!=='undefined'){
+    bgMusic=new Audio('https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/51/fc/e6/51fce63e-168e-2641-328e-031a85ff4f1f/mzaf_4474197974336564808.plus.aac.p.m4a');
+    bgMusic.loop=true; bgMusic.volume=0.45; bgMusic.preload='auto';
+  }
+}catch(e){ bgMusic=null; }
+function startMusic(){
+  if(!bgMusic) return;
+  try{ bgMusic.currentTime=0; const p=bgMusic.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){}
+}
+function stopMusic(){
+  if(!bgMusic) return;
+  try{ bgMusic.pause(); bgMusic.currentTime=0; }catch(e){}
+}
+el('muteBtn').addEventListener('click',e=>{muted=!muted;e.target.textContent=muted?'🔇 Sound: OFF':'🔊 Sound: ON'; if(bgMusic) bgMusic.muted=muted;});
 
 /* ---------- WORLD (snake.io = one big circle) ---------- */
 const R_NORMAL = 2600, R_GIANT = 9500;   // arena radii: normal map vs giant map
@@ -1400,6 +1418,7 @@ function startGame(){
   { const tb=el('trackBtn'); if(tb){ if(net.mode==='golden') tb.classList.add('show'); else tb.classList.remove('show'); } }
   trackerUntil=0;
   SFX.kill();
+  startMusic();
   botIdleT=rand(5,9);
   goldenNextT=(net.mode==='golden')?4:rand(18,30); goldenActive=(net.mode==='golden')?goldenActive:null;   // solo golden already placed above
   shrinkAnnounced=false;
@@ -1665,6 +1684,7 @@ function togglePause(){
   paused=!paused;
   el('pauseBtn').textContent = paused ? '▶ Resume (P)' : '⏸ Pause (P)';
   say(paused?'⏸ Paused.':'▶ Go go go!');
+  if(bgMusic){ if(paused) bgMusic.pause(); else { const p=bgMusic.play(); if(p&&p.catch) p.catch(()=>{}); } }
 }
 
 /* ---------- DEATH → BLAST INTO SNAKES (snake.io rule) ---------- */
@@ -1699,6 +1719,7 @@ function blastSnake(s, cause){
   floaters.push({x:s.x,y:s.y-24,text:'💥 '+s.name+' +'+n+'!',life:100,color:'#c00'});
   if(s.isPlayer){
     state='dead';
+    stopMusic();
     setTimeout(()=>{
       if(state!=='dead')return;
       const secs = Math.floor(playTime);
