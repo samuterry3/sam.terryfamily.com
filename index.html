@@ -272,12 +272,16 @@
         body.first-bg #led-bg, body.first-bg #nacho-bg { display: none; }
         body.first-bg::after { content: none; }
         body.first-bg .container { background: rgba(0,0,0,.7); border-radius: 15px; }
-        #resCodeRow { display: none; gap: 6px; margin-top: 8px; }
-        #resCodeRow.show { display: flex; }
-        #resCodeInput { flex: 1; min-width: 0; text-align: center; font-size: 1rem; font-weight: 900; letter-spacing: 3px;
+        #resOneBtn { margin-top: 7px; width: auto; background: linear-gradient(45deg,#7dffb0,#22c55e); color: #04301f;
+            border: 2px solid #d8ffe2; border-radius: 999px; padding: 4px 10px; font-size: .85rem; font-weight: 900; cursor: pointer; }
+        #resOneBtn:hover { transform: scale(1.04); }
+        #resOneBtn:active { transform: scale(.96); }
+        #resCodeRow, #resOneCodeRow { display: none; gap: 6px; margin-top: 8px; }
+        #resCodeRow.show, #resOneCodeRow.show { display: flex; }
+        #resCodeInput, #resOneCodeInput { flex: 1; min-width: 0; text-align: center; font-size: 1rem; font-weight: 900; letter-spacing: 3px;
             border-radius: 8px; border: 2px solid rgba(255,255,255,.4); background: rgba(0,0,0,.45); color: #fff; padding: 7px 4px; outline: none; }
-        #resCodeInput:focus { border-color: #ffd93d; }
-        #resCodeBtn { background: #22c55e; color: #fff; border: none; border-radius: 8px; padding: 7px 12px; font-weight: 900; cursor: pointer; }
+        #resCodeInput:focus, #resOneCodeInput:focus { border-color: #ffd93d; }
+        #resCodeBtn, #resOneCodeBtn { background: #22c55e; color: #fff; border: none; border-radius: 8px; padding: 7px 12px; font-weight: 900; cursor: pointer; }
         #resMsg { font-size: .82rem; color: #ffd93d; min-height: 1.1em; margin-top: 7px; max-width: 210px; line-height: 1.35; }
         #resWidget.shake { animation: resShake .4s; }
         @keyframes resShake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
@@ -288,10 +292,12 @@
     <div id="resWidget">
         <div class="resBal">🎯 Popers: <span id="resAmount">0</span></div>
         <button id="resGiveBtn" type="button">🎁 Get +100 Popers</button>
+        <button id="resOneBtn" type="button">🎁 Get +1 Poper</button>
         <button id="bgFirstBtn" type="button">🖼️ Dog Background</button>
         <button id="dailyQuizBtn" class="dailyBtn" type="button">🧠 Daily Quiz</button>
         <button id="dailyEscapeBtn" class="dailyBtn" type="button">🚪 Daily Escape Room</button>
         <div id="resCodeRow"><input id="resCodeInput" inputmode="numeric" maxlength="6" placeholder="Code" autocomplete="off"><button id="resCodeBtn" type="button">Redeem</button></div>
+        <div id="resOneCodeRow"><input id="resOneCodeInput" maxlength="9" placeholder="Code" autocomplete="off"><button id="resOneCodeBtn" type="button">Redeem</button></div>
         <div id="resMsg"></div>
     </div>
     <div class="dailyModal" id="quizModal">
@@ -721,6 +727,33 @@
     if(rcBtn) rcBtn.addEventListener('click',redeem);
     var rcInp=document.getElementById('resCodeInput');
     if(rcInp) rcInp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); redeem(); } });
+    // +1 Poper: a second, smaller code in the widget (1234 or abcd, or the literal 1234/abcd)
+    var oneBtn=document.getElementById('resOneBtn');
+    if(oneBtn) oneBtn.addEventListener('click',function(){
+      var row=document.getElementById('resOneCodeRow');
+      if(row) row.classList.add('show');
+      var inp=document.getElementById('resOneCodeInput');
+      if(inp){ inp.value=''; inp.focus(); }
+      showMsg('Enter the code to get +1 Poper 🎁');
+    });
+    function redeemOne(){
+      var inp=document.getElementById('resOneCodeInput');
+      var code=inp?String(inp.value).trim().toLowerCase():'';
+      if(code==='1234'||code==='abcd'||code==='1234/abcd'){
+        setBal(bal()+1);
+        if(inp) inp.value='';
+        var row=document.getElementById('resOneCodeRow'); if(row) row.classList.remove('show');
+        showMsg('+1 Poper! 🎉');
+      } else {
+        showMsg('Wrong code! 🔒 Try again.');
+        shakeWidget();
+        if(inp){ inp.value=''; inp.focus(); }
+      }
+    }
+    var oneRcBtn=document.getElementById('resOneCodeBtn');
+    if(oneRcBtn) oneRcBtn.addEventListener('click',redeemOne);
+    var oneRcInp=document.getElementById('resOneCodeInput');
+    if(oneRcInp) oneRcInp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); redeemOne(); } });
     // Dog Background button: switch to the original background.png dog picture (and back)
     function applyFirstBg(on){
       if(document.body&&document.body.classList){
