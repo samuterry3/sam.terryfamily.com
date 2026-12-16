@@ -201,7 +201,7 @@
 })();
 </script>
 <h1>🐍 SNAKE BLAST 💥</h1>
-<div class="subtitle">snake.io style — eat pellets to <b>get BIG</b> 🟢 • make THEM hit YOU so <b>THEY blast</b> 💥 • don't hit anyone • don't hit the red wall!</div>
+<div class="subtitle">snake.io style — eat turkeys to <b>get BIG</b> 🟢 • make THEM hit YOU so <b>THEY blast</b> 💥 • don't hit anyone • don't hit the red wall!</div>
 
 <div id="hud">
   <div class="pill">📏 Length: <span id="hLen">0</span></div>
@@ -227,8 +227,8 @@
   <div id="menu">
     <h2>🐍 SNAKE BLAST 💥</h2>
     <p>
-      Eat glowing pellets to grow 🟢<br>
-      👉 Make other snakes run into <b>YOUR body</b> — they blast into pellets!<br>
+      Eat glowing turkeys to grow 🟢<br>
+      👉 Make other snakes run into <b>YOUR body</b> — they blast into turkeys!<br>
       👉 If <b>YOUR head</b> hits anyone — <b style="color:#ff6b6b">YOU blast!</b><br>
       🔴 Don't touch the <b style="color:#ff6b6b">red wall</b> around the arena!
     </p>
@@ -315,7 +315,7 @@
 </div>
 <div id="legend">
   <span><span class="dot" style="background:#4dff6a"></span> you</span>
-  <span><span class="dot" style="background:#ffd93d"></span> pellets (eat!)</span>
+  <span><span class="dot" style="background:#ffd93d"></span> turkeys (eat!)</span>
   <span><span class="dot" style="background:#ff5b5b"></span> red wall = death</span>
   <span><span class="dot" style="background:#00f0ff"></span> enemy snakes</span>
 </div>
@@ -335,7 +335,7 @@
 /* ============================================================
    SNAKE BLAST — exact snake.io clone (2D top-down)
    - circular arena + red striped killing wall
-   - eat pellets to grow, head-into-body = blast
+   - eat turkeys to grow, head-into-body = blast
    - head-to-head = both blast, self passes through self
    - free unlimited boost (no mass loss), camera zooms out
    - leaderboard top-right, length bottom-left, joystick+boost
@@ -411,10 +411,10 @@ function saveStats(){ try{ localStorage.setItem('snakeBlastStats',JSON.stringify
 function currentBestKey(){ return net.mode==='giant'?'bestGiant':net.mode==='online'?'bestOnline':net.mode==='team'?'bestTeam':net.mode==='golden'?'bestGolden':'bestNormal'; }
 function currentBest(){ return blastStats[currentBestKey()]|0; }
 const MISSIONS=[
-  {id:'eat100', label:'Eat 100 balls', stat:'eaten', target:100, reward:'hat-flower', rewardLabel:'🌸 Flower hat'},
+  {id:'eat100', label:'Eat 100 turkeys', stat:'eaten', target:100, reward:'hat-flower', rewardLabel:'🌸 Flower hat'},
   {id:'kill3', label:'Blast 3 snakes', stat:'kills', target:3, reward:'hat-crown', rewardLabel:'👑 Crown'},
   {id:'len200', label:'Reach length 200', stat:'maxLen', target:200, reward:'hat-shades', rewardLabel:'🕶️ Shades'},
-  {id:'eat500', label:'Eat 500 balls', stat:'eaten', target:500, reward:'gold-accent', rewardLabel:'✨ Gold pattern color'}
+  {id:'eat500', label:'Eat 500 turkeys', stat:'eaten', target:500, reward:'gold-accent', rewardLabel:'✨ Gold pattern color'}
 ];
 function isRewardUnlocked(id){
   if(extraUnlocks.has(id)) return true;   // earned from daily missions
@@ -458,13 +458,13 @@ function saveExtraUnlocks(){ try{ localStorage.setItem('snakeBlastUnlocks',JSON.
 /* daily missions: 3 rotating missions per day, saved progress, rewards unlock gear */
 function todayStr(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 const DAILY_POOL=[
-  {id:'d-eat60', label:'Eat 60 balls today', stat:'eat', target:60, reward:'theme-lava', rewardLabel:'🌋 Lava arena'},
-  {id:'d-eat150', label:'Eat 150 balls today', stat:'eat', target:150, reward:'hat-flower', rewardLabel:'🌸 Flower hat'},
+  {id:'d-eat60', label:'Eat 60 turkeys today', stat:'eat', target:60, reward:'theme-lava', rewardLabel:'🌋 Lava arena'},
+  {id:'d-eat150', label:'Eat 150 turkeys today', stat:'eat', target:150, reward:'hat-flower', rewardLabel:'🌸 Flower hat'},
   {id:'d-kills2', label:'Blast 2 snakes today', stat:'kills', target:2, reward:'theme-ice', rewardLabel:'🧊 Ice arena'},
   {id:'d-len150', label:'Grow to length 150 today', stat:'len', target:150, reward:'hat-crown', rewardLabel:'👑 Crown'},
   {id:'d-catch2', label:'Catch Golden Snake 2 times today', stat:'catch', target:2, reward:'theme-night', rewardLabel:'🌙 Night arena'},
   {id:'d-play180', label:'Play for 3 minutes today', stat:'play', target:180, reward:'gold-accent', rewardLabel:'✨ Gold pattern color'},
-  {id:'d-eat300', label:'Eat 300 balls today', stat:'eat', target:300, reward:'hat-shades', rewardLabel:'🕶️ Shades'},
+  {id:'d-eat300', label:'Eat 300 turkeys today', stat:'eat', target:300, reward:'hat-shades', rewardLabel:'🕶️ Shades'},
   {id:'d-kills5', label:'Blast 5 snakes today', stat:'kills', target:5, reward:'theme-lava', rewardLabel:'🌋 Lava arena'}
 ];
 let daily={date:todayStr(), progress:{eat:0,kills:0,len:0,catch:0,play:0}, claimed:[]};
@@ -632,7 +632,7 @@ function hatUnlocked(hat){
   return true;
 }
 function hatLockText(hat){
-  if(hat==='flower') return 'Eat 100 balls (mission)';
+  if(hat==='flower') return 'Eat 100 turkeys (mission)';
   if(hat==='crown') return 'Blast 3 snakes (mission)';
   if(hat==='shades') return 'Reach length 200 (mission)';
   return '';
@@ -662,7 +662,7 @@ function updateCustomUI(){
     const locked=!isRewardUnlocked('gold-accent');
     gb.textContent=locked?'🔒 Gold':'✨ Gold';
     gb.style.opacity=locked?'0.55':'1';
-    gb.title=locked?'Locked — Eat 500 balls (mission)':'Pattern color: gold';
+    gb.title=locked?'Locked — Eat 500 turkeys (mission)':'Pattern color: gold';
   }
 }
 function applyCustom(patch){
@@ -697,7 +697,7 @@ for(const [id,hat,label] of CUSTOM_HAT_BTNS){
 { const gb=el('customGoldBtn');
   if(gb) gb.addEventListener('click',()=>{
     ac();
-    if(!isRewardUnlocked('gold-accent')){ addChatSys('🔒 Gold unlocks when you Eat 500 balls (mission)'); return; }
+    if(!isRewardUnlocked('gold-accent')){ addChatSys('🔒 Gold unlocks when you Eat 500 turkeys (mission)'); return; }
     applyCustom({accent:'#ffd700'});
   });
 }
@@ -734,11 +734,11 @@ const BOT_CHAT_LINES=[
   'just lost my whole streak lol',
   'im so big rn its actually scary',
   'whoever is chasing me pls stop 😭',
-  'balls where are uuu',
+  'turkeys where are uuu',
   'bro really tried to cut me off',
   'my finger slipped lol my bad',
   'im NOT turning i swear',
-  'eating balls like its my job',
+  'eating turkeys like its my job',
   'that guy almost got me',
   'gg that was close',
   'i keep ending up near the wall help',
@@ -753,11 +753,11 @@ const BOT_CHAT_LINES=[
   'my tail is a roadblock rn sorry',
   'laggg clicked boost too late',
   'its giving... big snake energy',
-  'just here for the balls fr',
+  'just here for the turkeys fr',
   'someone clip that turn pls',
   'i saw that 💀',
   'ok who made the wall RED that is so unfair lol',
-  'ez balls ez life',
+  'ez turkeys ez life',
   'im small but i have dreams',
   'that wasnt even my final form'
 ];
@@ -771,7 +771,7 @@ const BOT_DEATH_LINES=[
   'that was embarrassing',
   'gg u got me',
   'i was looking at chat 💀',
-  'NOOO all my balls'
+  'NOOO all my turkeys'
 ];
 const BOT_KILL_LINES=[
   'got u 😎',
@@ -802,7 +802,7 @@ const BOT_BANTER=[
 const BOT_PERSONALITY_LINES={
   coward:['pls leave me alone 😭','i did nothing wrong','i am just a smol guy passing thru','dont eat me pls pls pls','running away is my cardio'],
   hunter:['come here 👀','i see u','ur mine lol','big snack detected','dont run. it makes u taste faster'],
-  troll:['i put a pizza in the wall','the wall is my friend now','golden snake is behind u (its not)','i forgot how to turn lol','trust me bro','the balls are a lie (jk eat them)']
+  troll:['i put a pizza in the wall','the wall is my friend now','golden snake is behind u (its not)','i forgot how to turn lol','trust me bro','the turkeys are a lie (jk eat them)']
 };
 function addChat(name,color,text,cls){
   // textContent / createTextNode only, never innerHTML: names and text can arrive from the network
@@ -858,7 +858,7 @@ function botIdleChat(){
   const plines=BOT_PERSONALITY_LINES[s.personality];
   if(plines&&Math.random()<0.6) line=pick(plines);
   else if(me&&me.alive&&s.segs.length>me.segs.length+60) line=pick(['im bigger than u now 👀','coming thru dont test me','big snake behavior rn']);
-  else if(me&&me.alive&&me.segs.length>s.segs.length+80) line=pick(['pls dont eat me im smol','i need balls asap','u are TOO big stop coming over here 😭']);
+  else if(me&&me.alive&&me.segs.length>s.segs.length+80) line=pick(['pls dont eat me im smol','i need turkeys asap','u are TOO big stop coming over here 😭']);
   else if(Math.hypot(s.x,s.y)>R-500) line=pick(['ok turning ok turning','WALL WALL WALL','that was way too close to the red thing']);
   else line=pick(BOT_CHAT_LINES);
   botSay(s,line,true);
@@ -915,7 +915,7 @@ function buildBotReply(t,raw,sp){
     }
   }
   if(/\bhow\b/.test(t)){
-    if(/big|grow|long|length/.test(t)) return {topic:'big', follow:'u big yet?', line:pick(['eat every ball u see lol','just dont die and eat everything','stay away from bodies and vacuum up balls'])};
+    if(/big|grow|long|length/.test(t)) return {topic:'big', follow:'u big yet?', line:pick(['eat every turkey u see lol','just dont die and eat everything','stay away from bodies and vacuum up turkeys'])};
     if(/turn|steer|control|move/.test(t)) return {topic:'turn', line:pick(['turn early lol','u just gotta turn sharper lol','plan ur turn before u get there'])};
     if(/boost|fast|speed/.test(t)) return {topic:'boost', line:pick(['hold space / click and pray','boost + pray honestly','hold boost and dont hit anything'])};
     if(/die|kill|blast|win|beat/.test(t)) return {topic:'skill', line:pick(['make THEM hit ur body lol','cut them off near the head','stay big and scary'])};
@@ -929,7 +929,7 @@ function buildBotReply(t,raw,sp){
   if(/(school|homework|class|teacher)/.test(t))
     return {topic:'school', line:pick(['school is just a waiting room for snake blast','homework? in THIS economy','i feel u on school fr'])};
   if(/(dog|cat|pet|puppy|kitten)/.test(t))
-    return {topic:'pet', line:pick([echo+' mentioned lets go','pets > balls honestly','my snake is basically my pet'])};
+    return {topic:'pet', line:pick([echo+' mentioned lets go','pets > turkeys honestly','my snake is basically my pet'])};
   if(/(minecraft|roblox|fortnite|gaming|this game|snake blast)/.test(t))
     return {topic:'game', line:pick([echo+' mentioned lets go','this game is literally my whole personality rn','best game on here and its not close'])};
   if(/(lag|laggy|glitch|froze|freeze|frozen)/.test(t))
@@ -937,11 +937,11 @@ function buildBotReply(t,raw,sp){
   if(/wall/.test(t))
     return {topic:'wall', follow:'u hit it yet lol', line:pick(['the red wall has beef with everyone','wall deaths dont count (they do)','i hit it once and it changed me'])};
   if(/(team|1v1|race|versus|battle|fight)/.test(t))
-    return {topic:'team', line:pick(['team?? 👀','bet say less','race u to the balls','1v1 me (jk dont)'])};
+    return {topic:'team', line:pick(['team?? 👀','bet say less','race u to the turkeys','1v1 me (jk dont)'])};
   if(/(skin|color|colour)/.test(t))
     return {topic:'skin', line:pick(['my color is my personality honestly','skins win games (they dont)','the louder the better'])};
   if(/(die|died|dead|blast|killed|kill|win|won|lose|lost)/.test(t))
-    return {topic:'fight', line:pick(['make THEM hit u lol','get em with the body block','dying is just a ball donation in disguise','gg next life'])};
+    return {topic:'fight', line:pick(['make THEM hit u lol','get em with the body block','dying is just a turkey donation in disguise','gg next life'])};
   if(/(big|huge|small|tiny|long|grow)/.test(t))
     return {topic:'size', follow:'u big yet?', line:pick(['big snake behavior rn','small but dangerous','grow now ask questions later'])};
   if(/(boost|fast|speed|slow)/.test(t))
@@ -1394,7 +1394,7 @@ function startGame(){
   el('pauseBtn').textContent='⏸ Pause (P)';
   cam.x=me.x; cam.y=me.y; cam.zoom=1;
   if(isBigMap){ for(let i=0;i<700;i++) spawnPellet(false); }   // density around the player on the huge map
-  say('🟢 Eat pellets to grow! Make THEM hit YOU! 🔴 Avoid the red wall!');
+  say('🟢 Eat turkeys to grow! Make THEM hit YOU! 🔴 Avoid the red wall!');
   if(net.mode==='golden'){ say('🧍 You are the only person! Chase ✨ Golden Snake and press Q to grab it!'); addChatSys('🧍 Golden Snake: get close, then press Q (or tap GRAB) to catch it!'); }
   { const gb=el('grabBtn'); if(gb){ if(net.mode==='golden') gb.classList.add('show'); else gb.classList.remove('show'); } }
   { const tb=el('trackBtn'); if(tb){ if(net.mode==='golden') tb.classList.add('show'); else tb.classList.remove('show'); } }
@@ -1415,7 +1415,7 @@ function startGame(){
   setTimeout(()=>{
     if(state!=='play') return;
     const bots=snakes.filter(s=>s.alive&&!s.isPlayer);
-    if(bots.length>1) botSay(pick(bots),pick(['glhf all','lets gooo','dibs on the big balls','try not to die instantly lol']),true);
+    if(bots.length>1) botSay(pick(bots),pick(['glhf all','lets gooo','dibs on the big turkeys','try not to die instantly lol']),true);
   },2600);
 }
 
@@ -1667,7 +1667,7 @@ function togglePause(){
   say(paused?'⏸ Paused.':'▶ Go go go!');
 }
 
-/* ---------- DEATH → BLAST INTO PELLETS (snake.io rule) ---------- */
+/* ---------- DEATH → BLAST INTO TURKEYS (snake.io rule) ---------- */
 function blastSnake(s, cause){
   if(!s.alive||s.isGhost)return;   // remote players blast on their own screen; they tell us via state
   s.alive=false;
@@ -1750,7 +1750,7 @@ function botAI(s, dt){
   s.aiT-=dt;
   if(s.aiT<=0){
     s.aiT=rand(0.3,0.65);
-    // nearest pellet/orb
+    // nearest turkey/orb
     let bx=null,bd=1e13;
     for(let i=0;i<orbs.length;i+=2){ const o=orbs[i]; if(o.t>0)continue;
       const d=dist2(s.x,s.y,o.x,o.y); if(d<bd){bd=d;bx=o;} if(bd<350*350)break; }
@@ -1758,7 +1758,7 @@ function botAI(s, dt){
       for(let i=0;i<foods.length;i+=4){ const f=foods[i];
         const d=dist2(s.x,s.y,f.x,f.y); if(d<bd){bd=d;bx=f;} if(bd<280*280)break; }
     }
-    // power-up balls are worth a detour
+    // power-up turkeys are worth a detour
     { let pd2=620*620;
       for(let i=0;i<foods.length;i+=3){ const f=foods[i]; if(!f.power)continue;
         const d=dist2(s.x,s.y,f.x,f.y); if(d<pd2){ pd2=d; bx=f; bd=d; } }
@@ -1933,7 +1933,7 @@ function update(dt){
   snakes.forEach(s=>{ if(s.alive)moveSnake(s,dt); });
   updateGhosts(dt);   // remote players: interpolate + rebuild bodies before collisions
 
-  // power-up timers + magnet pull (before eating, so pulled balls land in the grid)
+  // power-up timers + magnet pull (before eating, so pulled turkeys land in the grid)
   for(const s of snakes){
     if(!s.alive) continue;
     if(s.magnetT>0) s.magnetT=Math.max(0,s.magnetT-dt);
@@ -1947,7 +1947,7 @@ function update(dt){
     }
   }
 
-  // eating — spatial grid so hundreds of bots don't each scan every pellet
+  // eating — spatial grid so hundreds of bots don't each scan every turkey
   // (cells are 120px, larger than the max eat radius ~41px, so checking the
   // 3x3 neighboring cells finds everything the old full scan found).
   // Eaten items are collected in a Set (first snake in order wins, as before)
@@ -1966,7 +1966,7 @@ function update(dt){
   }
   snakes.forEach(s=>{
     if(!s.alive)return;
-    if(s.isPlayer&&net.mode==='golden') return;   // a person doesn't eat balls — catching the snake is the game
+    if(s.isPlayer&&net.mode==='golden') return;   // a person doesn't eat turkeys — catching the snake is the game
     const wasLen=s.targetLen;
     const eatR=s.thick+11;
     gridNear(orbGrid,s.x,s.y,o=>{
@@ -2116,7 +2116,7 @@ function update(dt){
           floaters.push({x:killer.x,y:killer.y-52,text:'✨ GOLDEN BONUS +25!',life:110,color:'#ffd700'});
         }
         floaters.push({x:killer.x,y:killer.y-26,text:'💥 '+killer.name+' +1!'+(killer.team?(' 🔵'+teamKills.blue+'-'+teamKills.red+'🔴'):''),life:90,color:killer.color});
-        if(killer.isPlayer){ SFX.kill(); showBanner('💥 YOU KILLED '+s.name.toUpperCase()+'!','Eat their pellets to grow! 🟢'); say('💥 You smashed '+s.name+'! Eat their pellets! 🟢'); }
+        if(killer.isPlayer){ SFX.kill(); showBanner('💥 YOU KILLED '+s.name.toUpperCase()+'!','Eat their turkeys to grow! 🟢'); say('💥 You smashed '+s.name+'! Eat their turkeys! 🟢'); }
         else if(Math.random()<0.25) say('💥 '+killer.name+' smashed '+s.name+'!');
       }
     }
