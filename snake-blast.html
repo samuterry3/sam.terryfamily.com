@@ -194,7 +194,8 @@
     <div id="modeRow" style="display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;">
       <button type="button" class="skinBtn sel" id="modeOfflineBtn" title="Normal play with 14 bots">🤖 Offline</button>
       <button type="button" class="skinBtn" id="modeGoldenBtn" title="Online room where the ✨ Golden Snake appears again and again — no code needed, bots don't chat">✨ Golden Snake</button>
-      <button type="button" class="skinBtn" id="modeOnlineBtn" title="Play online with friends + bots">🌐 Online</button>
+      <button type="button" class="skinBtn" id="modeOnlineBtn" title="Play online in your own room — type a room code friends can share">🌐 Online</button>
+      <button type="button" class="skinBtn" id="modePublicBtn" title="Completely online — jump into the public ONLINE room, no code needed">🌐 Completely Online</button>
       <button type="button" class="skinBtn" id="modeGiant1Btn" title="Online GIANT map room 1 — no code needed, bots don't chat">🦕 Giant Map 1</button>
       <button type="button" class="skinBtn" id="modeGiant2Btn" title="Online GIANT map room 2 — no code needed, bots don't chat">🦕 Giant Map 2</button>
       <button type="button" class="skinBtn" id="modeTeamBtn" title="Team battle vs bots: 🔵 Blue vs 🔴 Red — friendly snakes pass through you">⚔️ Team</button>
@@ -1005,7 +1006,8 @@ const net={
   id:'p'+Math.random().toString(36).slice(2,9)+Date.now().toString(36),
   client:null, connected:false, session:0, chatTopic:'', stateTopic:'',
   botChat:true,   // bots may chat offline; forced off (and toggle locked) while online/giant
-  giantRoom:((localStorage.getItem('snakeBlastGiantRoom')==='GIANT2')?'GIANT2':'GIANT1')   // preset giant rooms — no typing a code
+  giantRoom:((localStorage.getItem('snakeBlastGiantRoom')==='GIANT2')?'GIANT2':'GIANT1'),   // preset giant rooms — no typing a code
+  publicRoom:(localStorage.getItem('snakeBlastPublicRoom')==='1')   // completely-online preset room (vs typed room codes)
 };
 const mqttBrokers=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 let netStateT=0;
@@ -1041,11 +1043,12 @@ function setMode(m){
   }
   el('modeOfflineBtn').className='skinBtn'+(net.mode==='offline'?' sel':'');
   el('modeGoldenBtn').className='skinBtn'+(net.mode==='golden'?' sel':'');
-  el('modeOnlineBtn').className='skinBtn'+(net.mode==='online'?' sel':'');
+  el('modeOnlineBtn').className='skinBtn'+(net.mode==='online'&&!net.publicRoom?' sel':'');
+  el('modePublicBtn').className='skinBtn'+(net.mode==='online'&&net.publicRoom?' sel':'');
   el('modeGiant1Btn').className='skinBtn'+(net.mode==='giant'&&net.giantRoom==='GIANT1'?' sel':'');
   el('modeGiant2Btn').className='skinBtn'+(net.mode==='giant'&&net.giantRoom==='GIANT2'?' sel':'');
   el('modeTeamBtn').className='skinBtn'+(net.mode==='team'?' sel':'');
-  el('roomRow').style.display=(net.mode==='online')?'flex':'none';   // giant rooms are preset buttons — no code to type
+  el('roomRow').style.display=(net.mode==='online'&&!net.publicRoom)?'flex':'none';   // preset rooms (giant/completely-online) need no code
   const cb=currentBest();
   el('hBest').textContent=cb;
   el('menuBest').textContent='🏆 Best: '+cb;
@@ -1053,7 +1056,7 @@ function setMode(m){
   updateBotChatToggle();
 }
 el('modeOfflineBtn').addEventListener('click',()=>{ ac(); setMode('offline'); });
-el('modeOnlineBtn').addEventListener('click',()=>{ ac(); setMode('online'); });
+el('modeOnlineBtn').addEventListener('click',()=>{ ac(); net.publicRoom=false; try{ localStorage.setItem('snakeBlastPublicRoom','0'); }catch(e){} setMode('online'); });
 el('modeTeamBtn').addEventListener('click',()=>{ ac(); setMode('team'); });
 function pickGiant(room){
   net.giantRoom=room; net.room=room;
@@ -1068,6 +1071,13 @@ function pickGolden(){
   startGame();   // preset GOLDEN room — straight in, no code to type
 }
 el('modeGoldenBtn').addEventListener('click',()=>{ ac(); pickGolden(); });
+function pickPublicOnline(){
+  net.publicRoom=true; net.room='ONLINE';
+  try{ localStorage.setItem('snakeBlastPublicRoom','1'); }catch(e){}
+  setMode('online');
+  startGame();   // preset ONLINE room — straight in, no code to type
+}
+el('modePublicBtn').addEventListener('click',()=>{ ac(); pickPublicOnline(); });
 el('botChatToggle').addEventListener('click',()=>{
   ac();
   if(isOnlineMode()||net.mode==='golden'){ updateBotChatToggle(); addChatSys('🤖 Bots can\'t chat in Online/giant play'); return; }
@@ -1104,6 +1114,8 @@ function connectOnline(){
     net.room=net.giantRoom||'GIANT1';   // preset giant room from the Giant Map 1/2 buttons
   } else if(net.mode==='golden'){
     net.room='GOLDEN';   // preset golden-snake room from the ✨ Golden Snake button
+  } else if(net.mode==='online'&&net.publicRoom){
+    net.room='ONLINE';   // completely online: preset public room, no code to type
   } else {
     net.room=sanitizeRoom(el('roomInput').value||localStorage.getItem('snakeBlastRoom')||'FAMILY');
     try{ localStorage.setItem('snakeBlastRoom',net.room); }catch(e){}
