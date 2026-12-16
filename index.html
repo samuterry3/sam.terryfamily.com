@@ -259,7 +259,7 @@
     <div id="resWidget">
         <div class="resBal">🎯 Popers: <span id="resAmount">0</span></div>
         <button id="resGiveBtn" type="button">🎁 Get +100 Popers</button>
-        <button id="bgFirstBtn" type="button">🖼️ First Background</button>
+        <button id="bgFirstBtn" type="button">🖼️ Dog Background</button>
         <div id="resCodeRow"><input id="resCodeInput" inputmode="numeric" maxlength="6" placeholder="Code" autocomplete="off"><button id="resCodeBtn" type="button">Redeem</button></div>
         <div id="resMsg"></div>
     </div>
@@ -426,20 +426,20 @@
     if(rcBtn) rcBtn.addEventListener('click',redeem);
     var rcInp=document.getElementById('resCodeInput');
     if(rcInp) rcInp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); redeem(); } });
-    // First Background button: switch to the original background.png picture (and back)
+    // Dog Background button: switch to the original background.png dog picture (and back)
     function applyFirstBg(on){
       if(document.body&&document.body.classList){
         if(on) document.body.classList.add('first-bg'); else document.body.classList.remove('first-bg');
       }
       var b=document.getElementById('bgFirstBtn');
-      if(b) b.textContent=on?'✨ Normal Background':'🖼️ First Background';
+      if(b) b.textContent=on?'✨ Normal Background':'🖼️ Dog Background';
     }
     var bgBtn=document.getElementById('bgFirstBtn');
     if(bgBtn) bgBtn.addEventListener('click',function(){
       var on=!(document.body&&document.body.classList&&document.body.classList.contains('first-bg'));
       applyFirstBg(on);
       try{ localStorage.setItem('homeFirstBg',on?'1':'0'); }catch(e){}
-      showMsg(on?'🖼️ First background — the dogs! 🐶':'✨ Back to the normal background!');
+      showMsg(on?'🖼️ Dog background — the dogs! 🐶':'✨ Back to the normal background!');
     });
     try{ if(localStorage.getItem('homeFirstBg')==='1') applyFirstBg(true); }catch(e){}
     document.querySelectorAll('[data-res-cost]').forEach(function(a){
