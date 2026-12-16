@@ -244,6 +244,7 @@
         .dailyBtn:active { transform: scale(.96); }
         #dailyQuizBtn { background: linear-gradient(45deg,#b983ff,#7a3cff); }
         #dailyEscapeBtn { background: linear-gradient(45deg,#2ee6a8,#0da678); color: #04301f; }
+        #dailyGameBtn { background: linear-gradient(45deg,#ff9d00,#ff2e63); }
         /* daily quiz + escape room modals */
         .dailyModal { position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center;
             background: rgba(0,0,0,.82); padding: 18px; }
@@ -296,6 +297,8 @@
         <button id="bgFirstBtn" type="button">🖼️ Dog Background</button>
         <button id="dailyQuizBtn" class="dailyBtn" type="button">🧠 Daily Quiz</button>
         <button id="dailyEscapeBtn" class="dailyBtn" type="button">🚪 Daily Escape Room</button>
+        <button id="dailyGameBtn" class="dailyBtn" type="button">🎮 Daily Game</button>
+        <div id="dailyGameName" style="font-size:.82rem;color:#ffd93d;font-weight:800;margin-top:6px;max-width:220px;line-height:1.35;"></div>
         <div id="resCodeRow"><input id="resCodeInput" inputmode="numeric" maxlength="6" placeholder="Code" autocomplete="off"><button id="resCodeBtn" type="button">Redeem</button></div>
         <div id="resOneCodeRow"><input id="resOneCodeInput" maxlength="9" placeholder="Code" autocomplete="off"><button id="resOneCodeBtn" type="button">Redeem</button></div>
         <div id="resMsg"></div>
@@ -680,6 +683,45 @@
   { const ub=document.getElementById('escapeUnlockBtn'); if(ub) ub.addEventListener('click',function(){ const inp=document.getElementById('escapeCodeInput'); tryUnlockEscape(inp?inp.value:''); }); }
   { const hb=document.getElementById('escapeHintBtn'); if(hb) hb.addEventListener('click',function(){ useEscapeHint(); }); }
   { const inp=document.getElementById('escapeCodeInput'); if(inp) inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); tryUnlockEscape(inp.value); } }); }
+  /* ---------- daily game: one of the home-page games, chosen by the date ---------- */
+  const DAILY_GAMES=[
+    {name:'🚀 Neon Voidstorm 🌌', href:'./voidstorm.html'},
+    {name:'🧀 Cheese Miner 🐄', href:'./cheese-game.html?v=2'},
+    {name:'🐄 Cow Platformer', href:'./a.html', cost:50, pass:'cowPopersPaid'},
+    {name:'🐵 Monkey Catch', href:'./banana.html'},
+    {name:'🎨 Paint Character Blast', href:'./character.html'},
+    {name:'⚔️ Coin Battle Arena', href:'./battle.html'},
+    {name:'🐍 Snake Blast 💥', href:'./snake-blast.html', cost:50, pass:'snakePopersPaid'},
+    {name:'🕳️ Black Hole Landlord', href:'./black-hole-landlord.html'},
+    {name:'🧱 Block Miner', href:'./sam.html?v=epic2'}
+  ];
+  function dailyGamePick(){
+    const rnd=dailySeedRand('game'+dailyTodayStr());
+    return DAILY_GAMES[(rnd()*DAILY_GAMES.length)|0];
+  }
+  function renderDailyGame(){
+    const g=dailyGamePick();
+    const elx=document.getElementById('dailyGameName');
+    if(elx) elx.textContent='Today\'s game: '+g.name+(g.cost?' (50 🎯)':'');
+  }
+  function playDailyGame(){
+    const g=dailyGamePick();
+    if(g.cost){
+      const b=popersBal();
+      if(b<g.cost){
+        const m=document.getElementById('resMsg');
+        if(m) m.textContent='You need '+g.cost+' Popers to play '+g.name+'! Get +100 (code) or +1 first.';
+        const w=document.getElementById('resWidget');
+        if(w&&w.classList){ w.classList.remove('shake'); w.classList.add('shake'); }
+        return;
+      }
+      addPopers(-g.cost);
+      try{ sessionStorage.setItem(g.pass,'1'); }catch(e){}
+    }
+    window.location.href=g.href;
+  }
+  { const gb=document.getElementById('dailyGameBtn'); if(gb) gb.addEventListener('click',function(){ playDailyGame(); }); }
+  renderDailyGame();
   renderQuiz();
   renderEscape();
 </script>
