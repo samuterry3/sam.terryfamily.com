@@ -1918,7 +1918,7 @@ function update(dt){
     if(grabAnimT>0) grabAnimT-=dt;
     if(goldenActive&&goldenActive.alive){
       goldenActive.goldenT-=dt;
-      if(goldenActive.goldenT<=0) resetGoldenPosition(goldenActive);   // escaped: re-hides far away, stays golden
+      if(goldenActive.goldenT<=0) goldenActive.goldenT=20;   // timer done: it just keeps running (NO teleport away mid-chase)
     } else if(goldenRespawnT>0){
       goldenRespawnT-=dt;
       if(goldenRespawnT<=0) respawnGoldenSnake();
