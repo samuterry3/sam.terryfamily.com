@@ -227,15 +227,15 @@
         /* ===== Popers wallet (top-right): +100 button needs code 092648; Cow Platformer & Snake Blast cost 50 to play ===== */
         #resWidget { position: fixed; top: 12px; right: 12px; z-index: 999; text-align: center;
             background: rgba(10,10,28,.9); border: 2px solid rgba(255,217,61,.8); border-radius: 16px;
-            padding: 10px 12px; min-width: 176px; box-shadow: 0 6px 24px rgba(0,0,0,.55); color: #fff; }
+            padding: 9px 11px; min-width: 150px; box-shadow: 0 6px 24px rgba(0,0,0,.55); color: #fff; }
         #resWidget .resBal { font-weight: 900; font-size: 1.05rem; margin-bottom: 8px; }
         #resWidget .resBal span { color: #ffd93d; }
-        #resGiveBtn { background: linear-gradient(45deg,#ffd93d,#ffb300); color: #3a1c00; border: 3px solid #fff3b0;
-            border-radius: 999px; padding: 9px 16px; font-size: 1rem; font-weight: 900; cursor: pointer; width: 100%; }
+        #resGiveBtn { background: linear-gradient(45deg,#ffd93d,#ffb300); color: #3a1c00; border: 2px solid #fff3b0;
+            border-radius: 999px; padding: 5px 11px; font-size: .9rem; font-weight: 900; cursor: pointer; width: auto; }
         #resGiveBtn:hover { transform: scale(1.04); }
         #resGiveBtn:active { transform: scale(.96); }
-        #bgFirstBtn { margin-top: 8px; width: 100%; background: linear-gradient(45deg,#59d7ff,#1d8fe0); color: #06283d;
-            border: 3px solid #bdeaff; border-radius: 999px; padding: 8px 14px; font-size: .95rem; font-weight: 900; cursor: pointer; }
+        #bgFirstBtn { margin-top: 7px; width: auto; background: linear-gradient(45deg,#59d7ff,#1d8fe0); color: #06283d;
+            border: 2px solid #bdeaff; border-radius: 999px; padding: 4px 10px; font-size: .85rem; font-weight: 900; cursor: pointer; }
         #bgFirstBtn:hover { transform: scale(1.04); }
         #bgFirstBtn:active { transform: scale(.96); }
         /* the FIRST background (original dog picture) — hides the LED/nacho layers */
@@ -252,7 +252,7 @@
         #resMsg { font-size: .82rem; color: #ffd93d; min-height: 1.1em; margin-top: 7px; max-width: 210px; line-height: 1.35; }
         #resWidget.shake { animation: resShake .4s; }
         @keyframes resShake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
-        @media (max-width: 640px) { #resWidget { min-width: 138px; padding: 8px; } #resGiveBtn { font-size: .88rem; padding: 8px 10px; } }
+        @media (max-width: 640px) { #resWidget { min-width: 126px; padding: 7px 9px; } #resGiveBtn { font-size: .82rem; padding: 4px 9px; } #bgFirstBtn { font-size: .8rem; padding: 3px 8px; } }
     </style>
 </head>
 <body>
