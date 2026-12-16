@@ -1190,9 +1190,10 @@ function makeSnake(id, name, color, isPlayer){
 function startGame(){
   readNickname();
   const isGiant=(net.mode==='giant');
-  R=isGiant?R_GIANT:R_NORMAL;
+  const isBigMap=isGiant||net.mode==='golden';   // golden mode plays on a giant-sized map too
+  R=isBigMap?R_GIANT:R_NORMAL;
   foods=[]; orbs=[]; particles=[]; floaters=[];
-  const startFoods=isGiant?FOOD_TARGET_GIANT:950;
+  const startFoods=isBigMap?FOOD_TARGET_GIANT:950;
   for(let i=0;i<startFoods;i++) spawnPellet(true);
   snakes=[];
   const me = makeSnake(0, playerName, '#35d63f', true);
@@ -1222,7 +1223,7 @@ function startGame(){
   menu.style.display='none'; deadBox.style.display='none';
   el('pauseBtn').textContent='⏸ Pause (P)';
   cam.x=me.x; cam.y=me.y; cam.zoom=1;
-  if(isGiant){ for(let i=0;i<700;i++) spawnPellet(false); }   // density around the player on the huge map
+  if(isBigMap){ for(let i=0;i<700;i++) spawnPellet(false); }   // density around the player on the huge map
   say('🟢 Eat pellets to grow! Make THEM hit YOU! 🔴 Avoid the red wall!');
   if(net.mode==='golden'){ say('🧍 You are the only person! Chase ✨ Golden Snake and press Q to grab it!'); addChatSys('🧍 Golden Snake: get close, then press Q (or tap GRAB) to catch it!'); }
   { const gb=el('grabBtn'); if(gb){ if(net.mode==='golden') gb.classList.add('show'); else gb.classList.remove('show'); } }
