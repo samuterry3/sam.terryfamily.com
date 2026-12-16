@@ -474,13 +474,13 @@
   function loadQuizState(){
     let s={date:dailyTodayStr(),idx:0,score:0,answered:false,chosen:-1,done:false,claimed:false};
     try{
-      const q=JSON.parse(localStorage.getItem('snakeDailyQuiz')||'null');
+      const q=JSON.parse(localStorage.getItem('snakeDailyQuizV2')||'null');
       if(q&&q.date===dailyTodayStr()) s=Object.assign(s,q);
     }catch(e){}
     return s;
   }
   let quizState=loadQuizState();
-  function saveQuizState(){ try{ localStorage.setItem('snakeDailyQuiz',JSON.stringify(quizState)); }catch(e){} }
+  function saveQuizState(){ try{ localStorage.setItem('snakeDailyQuizV2',JSON.stringify(quizState)); }catch(e){} }
   function dailyQuizQuestions(){
     const rnd=dailySeedRand('quiz'+dailyTodayStr());
     const picks=[];
