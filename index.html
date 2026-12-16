@@ -458,18 +458,18 @@
   }
   /* ---------- daily quiz: 3 rotating questions a day, finish for +25 Popers ---------- */
   const QUIZ_POOL=[
-    {q:'What is 7 + 8?', a:['13','15','17'], correct:1},
-    {q:'What is the capital of France?', a:['London','Paris','Rome'], correct:1},
-    {q:'Which animal is a mammal?', a:['Shark','Octopus','Dolphin'], correct:2},
-    {q:'What is the chemical formula for water?', a:['CO2','H2O','O2'], correct:1},
-    {q:'How many legs does a spider have?', a:['6','10','8'], correct:2},
-    {q:'Blue + yellow paint makes which colour?', a:['Purple','Green','Brown'], correct:1},
-    {q:'What is the fastest land animal?', a:['Lion','Horse','Cheetah'], correct:2},
-    {q:'What is 9 × 3?', a:['24','27','36'], correct:1},
-    {q:'How many days are in a leap year?', a:['366','365','360'], correct:0},
-    {q:'Which planet is closest to the Sun?', a:['Venus','Mars','Mercury'], correct:2},
-    {q:'What is a baby frog called?', a:['Cub','Tadpole','Chick'], correct:1},
-    {q:'Which instrument measures temperature?', a:['Speedometer','Thermometer','Barometer'], correct:1}
+    {q:'What is 12 × 8?', a:['84','104','96'], correct:2},
+    {q:'What is the capital of Australia?', a:['Canberra','Sydney','Melbourne'], correct:0},
+    {q:'What is the chemical symbol for gold?', a:['Gd','Ag','Au'], correct:2},
+    {q:'What is the square root of 144?', a:['12','14','11'], correct:0},
+    {q:'Which planet is the largest?', a:['Saturn','Jupiter','Neptune'], correct:1},
+    {q:'At sea level, water boils at what temperature?', a:['120°C','90°C','100°C'], correct:2},
+    {q:'What is 15% of 200?', a:['30','45','20'], correct:0},
+    {q:'Egypt is on which continent?', a:['Asia','Europe','Africa'], correct:2},
+    {q:'What is 144 ÷ 12?', a:['11','12','14'], correct:1},
+    {q:'How many days are in a leap year?', a:['365','366','364'], correct:1},
+    {q:'Which gas do plants absorb from the air?', a:['Oxygen','Carbon dioxide','Nitrogen'], correct:1},
+    {q:'What is the chemical formula for water?', a:['H2O','CO2','O2'], correct:0}
   ];
   function loadQuizState(){
     let s={date:dailyTodayStr(),idx:0,score:0,answered:false,chosen:-1,done:false,claimed:false};
@@ -557,13 +557,16 @@
   }
   /* ---------- daily escape room: crack today's 4-digit door code ---------- */
   const ESCAPE_SETS=[['🍎','🍌','⭐','🚗'],['🐶','🐱','⚽','🎈'],['🍕','🍩','🎁','🔑'],['🌸','🍀','🐢','🦋']];
-  function escapePuzzle(){
-    const rnd=dailySeedRand('escape'+dailyTodayStr());
-    if(rnd()<0.5){
-      const icons=ESCAPE_SETS[(rnd()*ESCAPE_SETS.length)|0];
+  /* 10 different rooms a day: odd rooms = counting clues, even rooms = maths notes,
+     each room seeded by date+room so every room has its own code */
+  function escapePuzzle(room){
+    const rm=Math.max(1,Math.min(10,(room|0)||escapeState.room||1));
+    const rnd=dailySeedRand('escape'+dailyTodayStr()+':'+rm);
+    if(rm%2===1){
+      const icons=ESCAPE_SETS[(((rm-1)/2)|0)%ESCAPE_SETS.length];
       const digits=[];
       for(let i=0;i<4;i++) digits.push((rnd()*10)|0);
-      return {kind:'count', icons:icons, digits:digits, code:digits.join('')};
+      return {kind:'count', room:rm, icons:icons, digits:digits, code:digits.join('')};
     }
     const a1=1+((rnd()*7)|0), b1=1+((rnd()*(9-a1))|0);
     const a2=2+((rnd()*8)|0), b2=1+((rnd()*a2)|0);
@@ -571,12 +574,12 @@
     const mp=mulPairs[(rnd()*mulPairs.length)|0];
     const q4=2+((rnd()*8)|0), b4=2+((rnd()*4)|0), a4=q4*b4;
     const digits=[a1+b1,a2-b2,mp[0]*mp[1],q4];
-    return {kind:'math',
+    return {kind:'math', room:rm,
       notes:['🟦 Blue note: '+a1+' + '+b1+' = ?','🟥 Red note: '+a2+' − '+b2+' = ?','🟩 Green note: '+mp[0]+' × '+mp[1]+' = ?','🟨 Yellow note: '+a4+' ÷ '+b4+' = ?'],
       digits:digits, code:digits.join('')};
   }
   function loadEscapeState(){
-    let s={date:dailyTodayStr(),done:false,tries:0,hints:0,claimed:false};
+    let s={date:dailyTodayStr(),room:1,done:false,tries:0,hints:0,claimed:false};
     try{
       const q=JSON.parse(localStorage.getItem('snakeDailyEscape')||'null');
       if(q&&q.date===dailyTodayStr()) s=Object.assign(s,q);
@@ -593,8 +596,12 @@
     const pz=escapePuzzle();
     const intro=document.createElement('div');
     intro.style.fontWeight='900';
-    intro.textContent=escapeState.done?'🚪 The door is OPEN! You escaped! 🎉':'🔒 You are locked in! Find the 4-digit door code from the clues:';
+    intro.textContent=escapeState.done?'🚪 The door is OPEN! You escaped! 🎉':('🔒 Room '+escapeState.room+' of 10 — find its 4-digit code from the clues:');
     body.appendChild(intro);
+    const prog=document.createElement('div');
+    prog.style.fontSize='1.15rem'; prog.style.margin='6px 0 2px'; prog.style.letterSpacing='2px';
+    prog.textContent=escapeState.done?'✅✅✅✅✅✅✅✅✅✅':Array.from({length:10},function(_,i){ return i<escapeState.room-1?'✅':(i===escapeState.room-1?'🚪':'🔒'); }).join(' ');
+    body.appendChild(prog);
     if(pz.kind==='count'){
       pz.icons.forEach(function(icon,i){
         const row=document.createElement('div');
@@ -640,10 +647,17 @@
     const pz=escapePuzzle();
     const msg=document.getElementById('escapeMsg');
     if(String(code||'').trim()===pz.code){
-      escapeState.done=true;
-      if(!escapeState.claimed){ escapeState.claimed=true; addPopers(25); }
-      saveEscapeState(); renderEscape();
-      if(msg) msg.textContent='🎉 OPEN! +25 Popers! A new room tomorrow.';
+      if(escapeState.room>=10){
+        escapeState.done=true;
+        if(!escapeState.claimed){ escapeState.claimed=true; addPopers(25); }
+        saveEscapeState(); renderEscape();
+        if(msg) msg.textContent='🎉 OPEN! You escaped all 10 rooms! +25 Popers! A new escape tomorrow.';
+      } else {
+        escapeState.room++;
+        escapeState.hints=0;   // fresh hints in the next room
+        saveEscapeState(); renderEscape();
+        if(msg) msg.textContent='🔓 Room cleared! Welcome to room '+escapeState.room+' of 10…';
+      }
       return true;
     }
     escapeState.tries++;
