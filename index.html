@@ -224,7 +224,7 @@
             box-shadow: 0 2px 10px rgba(0,0,0,0.35);
         }
         .new-game-top a:hover { transform: scale(1.05); }
-        /* ===== Resolution wallet (top-right): +100 button; Cow Platformer & Snake Blast cost 100 to play ===== */
+        /* ===== Resolution wallet (top-right): +100 button needs code 1638; Cow Platformer & Snake Blast cost 50 to play ===== */
         #resWidget { position: fixed; top: 12px; right: 12px; z-index: 999; text-align: center;
             background: rgba(10,10,28,.9); border: 2px solid rgba(255,217,61,.8); border-radius: 16px;
             padding: 10px 12px; min-width: 176px; box-shadow: 0 6px 24px rgba(0,0,0,.55); color: #fff; }
@@ -234,6 +234,12 @@
             border-radius: 999px; padding: 9px 16px; font-size: 1rem; font-weight: 900; cursor: pointer; width: 100%; }
         #resGiveBtn:hover { transform: scale(1.04); }
         #resGiveBtn:active { transform: scale(.96); }
+        #resCodeRow { display: none; gap: 6px; margin-top: 8px; }
+        #resCodeRow.show { display: flex; }
+        #resCodeInput { flex: 1; min-width: 0; text-align: center; font-size: 1rem; font-weight: 900; letter-spacing: 3px;
+            border-radius: 8px; border: 2px solid rgba(255,255,255,.4); background: rgba(0,0,0,.45); color: #fff; padding: 7px 4px; outline: none; }
+        #resCodeInput:focus { border-color: #ffd93d; }
+        #resCodeBtn { background: #22c55e; color: #fff; border: none; border-radius: 8px; padding: 7px 12px; font-weight: 900; cursor: pointer; }
         #resMsg { font-size: .82rem; color: #ffd93d; min-height: 1.1em; margin-top: 7px; max-width: 210px; line-height: 1.35; }
         #resWidget.shake { animation: resShake .4s; }
         @keyframes resShake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
@@ -244,6 +250,7 @@
     <div id="resWidget">
         <div class="resBal">🎯 Resolution: <span id="resAmount">0</span></div>
         <button id="resGiveBtn" type="button">🎁 Get +100 Resolution</button>
+        <div id="resCodeRow"><input id="resCodeInput" inputmode="numeric" maxlength="4" placeholder="Code" autocomplete="off"><button id="resCodeBtn" type="button">Redeem</button></div>
         <div id="resMsg"></div>
     </div>
     <!--
@@ -309,7 +316,7 @@
                     Jump into an exciting adventure as a cow! Collect coins, navigate through challenging levels, 
                     and test your skills. Use arrow keys to move and jump.
                 </p>
-                <a href="./a.html" class="game-button" target="_self" data-res-cost="100" data-res-name="Cow Platformer" data-res-pass="cowResolutionPaid">Play Now (100 🎯)</a>
+                <a href="./a.html" class="game-button" target="_self" data-res-cost="50" data-res-name="Cow Platformer" data-res-pass="cowResolutionPaid">Play Now (50 🎯)</a>
             </div>
 
             <div class="game-card">
@@ -342,7 +349,7 @@
                     snake.io-style action! Hit another snake and YOU blast into balls — eat balls to get bigger!
                     Dodge the red wall, pick skins, chat with bots (they talk back!), or play ONLINE with friends in the same room!
                 </p>
-                <a href="./snake-blast.html" class="game-button" target="_self" data-res-cost="100" data-res-name="Snake Blast" data-res-pass="snakeResolutionPaid">Play Now (100 🎯)</a>
+                <a href="./snake-blast.html" class="game-button" target="_self" data-res-cost="50" data-res-name="Snake Blast" data-res-pass="snakeResolutionPaid">Play Now (50 🎯)</a>
             </div>
 
             <div class="game-card">
@@ -366,7 +373,7 @@
         </div>
     </div>
 <script>
-  // ===== Resolution wallet: the button gives +100; Cow Platformer & Snake Blast cost 100 to play =====
+  // ===== Resolution wallet: +100 needs code 1638; Cow Platformer & Snake Blast cost 50 to play =====
   (function(){
     var KEY='resolutionBalance';
     function bal(){ return parseInt(localStorage.getItem(KEY)||'0',10)||0; }
@@ -379,21 +386,45 @@
       if(msgTO) clearTimeout(msgTO);
       msgTO=setTimeout(function(){ m.textContent=''; },4000);
     }
+    function shakeWidget(){
+      var w=document.getElementById('resWidget');
+      if(w&&w.classList){ w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); }
+    }
     var btn=document.getElementById('resGiveBtn');
     if(btn) btn.addEventListener('click',function(){
-      setBal(bal()+100);
-      showMsg('+100 Resolution! 🎉 Cow Platformer & Snake Blast cost 100 each to play.');
+      var row=document.getElementById('resCodeRow');
+      if(row) row.classList.add('show');
+      var inp=document.getElementById('resCodeInput');
+      if(inp){ inp.value=''; inp.focus(); }
+      showMsg('Enter the code to get +100 Resolution 🎁');
     });
+    function redeem(){
+      var inp=document.getElementById('resCodeInput');
+      var code=inp?String(inp.value).trim():'';
+      if(code==='1638'){
+        setBal(bal()+100);
+        if(inp) inp.value='';
+        var row=document.getElementById('resCodeRow'); if(row) row.classList.remove('show');
+        showMsg('+100 Resolution! 🎉 Cow Platformer & Snake Blast cost 50 each to play.');
+      } else {
+        showMsg('Wrong code! 🔒 Try again.');
+        shakeWidget();
+        if(inp){ inp.value=''; inp.focus(); }
+      }
+    }
+    var rcBtn=document.getElementById('resCodeBtn');
+    if(rcBtn) rcBtn.addEventListener('click',redeem);
+    var rcInp=document.getElementById('resCodeInput');
+    if(rcInp) rcInp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); redeem(); } });
     document.querySelectorAll('[data-res-cost]').forEach(function(a){
       a.addEventListener('click',function(e){
-        var cost=parseInt(a.getAttribute('data-res-cost')||'100',10)||100;
+        var cost=parseInt(a.getAttribute('data-res-cost')||'50',10)||50;
         var name=a.getAttribute('data-res-name')||'this game';
         var b=bal();
         if(b<cost){
           e.preventDefault();
-          showMsg('You need '+cost+' Resolution to play '+name+'! Click 🎁 +100 first.');
-          var w=document.getElementById('resWidget');
-          if(w&&w.classList){ w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); }
+          showMsg('You need '+cost+' Resolution to play '+name+'! Click 🎁 +100, then enter the code.');
+          shakeWidget();
           return;
         }
         setBal(b-cost);
