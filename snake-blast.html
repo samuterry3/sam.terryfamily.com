@@ -166,6 +166,7 @@
   <div class="pill red">💥 Kills: <span id="hKills">0</span></div>
   <div class="pill">🏆 Best: <span id="hBest">0</span></div>
   <div class="pill">🐍 Alive: <span id="hAlive">0</span></div>
+  <div class="pill gold">⏰ Round: <span id="hRound">3:00</span></div>
   <div class="pill">⚡ Boost: <span>hold SPACE / click / ⚡</span></div>
 </div>
 
@@ -245,6 +246,13 @@
     </div>
     <div id="skinRow"></div>
     <div id="missionsList" style="font-size:13px;line-height:1.6;background:rgba(255,255,255,.06);border:1px solid rgba(255,217,61,.35);border-radius:12px;padding:8px 14px;text-align:left;"></div>
+    <div style="display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;">
+      <span style="font-weight:800;">🎨 Arena:</span>
+      <button type="button" class="skinBtn sel" id="themeClassicBtn">Classic</button>
+      <button type="button" class="skinBtn" id="themeLavaBtn">🌋 Lava</button>
+      <button type="button" class="skinBtn" id="themeIceBtn">🧊 Ice</button>
+      <button type="button" class="skinBtn" id="themeNightBtn">🌙 Night</button>
+    </div>
     <div id="menuBest" style="font-weight:800;color:#ffd93d;">🏆 Best: 0</div>
     <p style="font-size:13px"><kbd>Mouse</kbd> steer • hold <kbd>Click</kbd>/<kbd>SPACE</kbd> boost • <kbd>WASD</kbd>/<kbd>←↑↓→</kbd> also steer • 📱 drag = joystick • <kbd>1</kbd>–<kbd>7</kbd> skin • <kbd>P</kbd> pause • 💬 type in the chat box (bots talk back!)</p>
   </div>
@@ -329,12 +337,14 @@ const WALL = 34;             // wall thickness (kills on touch)
 const GRID = 130;            // background grid spacing
 const GIANT_BOTS = 240;      // bot snakes on the giant map
 const PERSON_RADIUS = 20;    // golden mode: the person is 20-radius (40 across)
+const ROUND_LEN = 180;       // timed rounds: 3 minutes, then podium + confetti
 const FOOD_TARGET_NORMAL = 900, FOOD_TARGET_GIANT = 2400;
 let state = 'menu';          // menu | play | dead
 let paused = false;
 let snakes = [], foods = [], orbs = [], particles = [], floaters = [];
 let ghosts = [], ghostByPeer = new Map();   // remote online players, rebuilt locally
 let teamKills = {blue:0, red:0};             // team mode score
+let shrinkAnnounced = false;                 // giant-map shrinking-wall announcement latch
 let goldenNextT = 22, goldenActive = null;   // ✨ golden snake timer/state
 let goldenCatches = 0, goldenRespawnT = 0, goldenSnakeRef = null, grabCooldown = 0, grabAnimT = 0, trackerUntil = 0;
 function activateTracking(){ trackerUntil=performance.now()+10000; }   // press W: track the golden snake for 10 seconds
@@ -363,6 +373,7 @@ const MISSIONS=[
   {id:'eat500', label:'Eat 500 balls', stat:'eaten', target:500, reward:'gold-accent', rewardLabel:'✨ Gold pattern color'}
 ];
 function isRewardUnlocked(id){
+  if(extraUnlocks.has(id)) return true;   // earned from daily missions
   if(id==='hat-flower') return blastStats.eaten>=100;
   if(id==='hat-crown') return blastStats.kills>=3;
   if(id==='hat-shades') return blastStats.maxLen>=200;
@@ -386,11 +397,105 @@ function refreshUnlocks(announce){
 }
 function updateMissionsUI(){
   const box=el('missionsList'); if(!box) return;
-  box.innerHTML='<div style="font-weight:900;color:#ffd93d;text-align:center;">🏆 MISSIONS</div>'+MISSIONS.map(m=>{
+  let html='<div style="font-weight:900;color:#ffd93d;text-align:center;">🏆 MISSIONS</div>'+MISSIONS.map(m=>{
     const v=Math.min(blastStats[m.stat]|0,m.target), done=v>=m.target;
     return '<div>'+(done?'✅':'🔒')+' '+m.label+': <b>'+v+'/'+m.target+'</b> → '+(done?'unlocked ':'reward: ')+m.rewardLabel+'</div>';
   }).join('');
+  html+='<div style="font-weight:900;color:#59d7ff;text-align:center;margin-top:6px;">📅 TODAY\'S MISSIONS</div>'+dailyMissions().map(m=>{
+    const v=Math.min(Math.floor(daily.progress[m.stat]||0),m.target), done=daily.claimed.indexOf(m.id)>=0;
+    return '<div>'+(done?'✅':'🔒')+' '+m.label+': <b>'+v+'/'+m.target+'</b> → '+m.rewardLabel+'</div>';
+  }).join('');
+  box.innerHTML=html;
 }
+/* extra unlocks earned from daily missions (hats, gold, arena themes) */
+let extraUnlocks=new Set();
+try{ const eu=JSON.parse(localStorage.getItem('snakeBlastUnlocks')||'[]'); if(Array.isArray(eu)) for(const x of eu) if(typeof x==='string') extraUnlocks.add(x); }catch(e){}
+function saveExtraUnlocks(){ try{ localStorage.setItem('snakeBlastUnlocks',JSON.stringify([...extraUnlocks])); }catch(e){} }
+/* daily missions: 3 rotating missions per day, saved progress, rewards unlock gear */
+function todayStr(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+const DAILY_POOL=[
+  {id:'d-eat60', label:'Eat 60 balls today', stat:'eat', target:60, reward:'theme-lava', rewardLabel:'🌋 Lava arena'},
+  {id:'d-eat150', label:'Eat 150 balls today', stat:'eat', target:150, reward:'hat-flower', rewardLabel:'🌸 Flower hat'},
+  {id:'d-kills2', label:'Blast 2 snakes today', stat:'kills', target:2, reward:'theme-ice', rewardLabel:'🧊 Ice arena'},
+  {id:'d-len150', label:'Grow to length 150 today', stat:'len', target:150, reward:'hat-crown', rewardLabel:'👑 Crown'},
+  {id:'d-catch2', label:'Catch Golden Snake 2 times today', stat:'catch', target:2, reward:'theme-night', rewardLabel:'🌙 Night arena'},
+  {id:'d-play180', label:'Play for 3 minutes today', stat:'play', target:180, reward:'gold-accent', rewardLabel:'✨ Gold pattern color'},
+  {id:'d-eat300', label:'Eat 300 balls today', stat:'eat', target:300, reward:'hat-shades', rewardLabel:'🕶️ Shades'},
+  {id:'d-kills5', label:'Blast 5 snakes today', stat:'kills', target:5, reward:'theme-lava', rewardLabel:'🌋 Lava arena'}
+];
+let daily={date:todayStr(), progress:{eat:0,kills:0,len:0,catch:0,play:0}, claimed:[]};
+try{
+  const sd=JSON.parse(localStorage.getItem('snakeBlastDaily')||'null');
+  if(sd&&sd.date===todayStr()&&sd.progress&&Array.isArray(sd.claimed)){
+    daily=sd;
+    for(const k in daily.progress) if(!Number.isFinite(+daily.progress[k])) daily.progress[k]=0;
+  }
+}catch(e){}
+let dailyDirty=false;
+function saveDaily(){ try{ localStorage.setItem('snakeBlastDaily',JSON.stringify(daily)); }catch(e){} dailyDirty=false; }
+function dailyMissions(){
+  let h=0; const ds=todayStr();
+  for(let i=0;i<ds.length;i++) h=(h*31+ds.charCodeAt(i))>>>0;
+  const picks=[]; let guard=0;
+  while(picks.length<3&&guard++<80){
+    h=(h*1664525+1013904223)>>>0;   // LCG kept under 2^53 so JS number math stays exact
+    const m=DAILY_POOL[h%DAILY_POOL.length];
+    if(picks.indexOf(m)<0) picks.push(m);
+  }
+  return picks;
+}
+let lastDailySig='';
+function refreshDailyMissions(announce){
+  const sig=dailyMissions().map(m=>m.id).join(',')+'|'+[daily.progress.eat|0,daily.progress.kills|0,daily.progress.len|0,daily.progress.catch|0,Math.floor(daily.progress.play||0)].join(',')+'|'+daily.claimed.length;
+  if(sig===lastDailySig) return;
+  const first=(lastDailySig==='');
+  lastDailySig=sig;
+  for(const m of dailyMissions()){
+    if((daily.progress[m.stat]|0)>=m.target&&daily.claimed.indexOf(m.id)<0){
+      daily.claimed.push(m.id); dailyDirty=true; saveDaily();
+      if(!extraUnlocks.has(m.reward)){ extraUnlocks.add(m.reward); saveExtraUnlocks(); }
+      if(announce&&!first){ showBanner('📅 Daily mission complete!',m.label+' — reward: '+m.rewardLabel); say('📅 Daily mission done: '+m.label+'! Reward: '+m.rewardLabel); SFX.kill(); }
+      updateThemeUI();
+    }
+  }
+  updateMissionsUI();
+}
+/* arena themes (cosmetic backgrounds, unlocked from daily missions) */
+const ARENA_THEMES={
+  classic:{label:'Classic', floor:'#f2e8c9', grid:'rgba(150,115,60,0.28)', dots:'rgba(150,115,60,0.18)', sky:'#3d2b2b', wall:'#d21f1f'},
+  lava:{label:'🌋 Lava', floor:'#2b1410', grid:'rgba(255,110,40,0.35)', dots:'rgba(255,170,60,0.35)', sky:'#1a0505', wall:'#ff6a00'},
+  ice:{label:'🧊 Ice', floor:'#dff4ff', grid:'rgba(70,150,200,0.30)', dots:'rgba(70,150,200,0.25)', sky:'#10202b', wall:'#38b6ff'},
+  night:{label:'🌙 Night', floor:'#141824', grid:'rgba(140,160,255,0.25)', dots:'rgba(180,190,255,0.25)', sky:'#05060d', wall:'#b983ff'}
+};
+let arenaTheme='classic';
+try{ const st=localStorage.getItem('snakeBlastTheme'); if(ARENA_THEMES[st]) arenaTheme=st; }catch(e){}
+function arenaThemeCfg(){ return ARENA_THEMES[arenaTheme]||ARENA_THEMES.classic; }
+function themeUnlocked(id){ return id==='classic'||extraUnlocks.has('theme-'+id); }
+if(!themeUnlocked(arenaTheme)) arenaTheme='classic';
+const THEME_BTNS=[['themeClassicBtn','classic','Classic'],['themeLavaBtn','lava','🌋 Lava'],['themeIceBtn','ice','🧊 Ice'],['themeNightBtn','night','🌙 Night']];
+function updateThemeUI(){
+  for(const [id,tid,label] of THEME_BTNS){
+    const btn=el(id); if(!btn) continue;
+    const locked=!themeUnlocked(tid);
+    btn.textContent=(locked?'🔒 ':'')+label;
+    btn.className='skinBtn'+(arenaTheme===tid?' sel':'');
+    btn.style.opacity=locked?'0.55':'1';
+    btn.title=locked?'Locked — finish daily missions to unlock the '+label+' arena':label+' arena';
+  }
+}
+function applyTheme(id){
+  if(!ARENA_THEMES[id]) return;
+  if(!themeUnlocked(id)){ addChatSys('🔒 '+ARENA_THEMES[id].label+' arena unlocks from daily missions'); return; }
+  arenaTheme=id;
+  try{ localStorage.setItem('snakeBlastTheme',id); }catch(e){}
+  updateThemeUI();
+}
+for(const [id,tid] of THEME_BTNS){
+  const btn=el(id);
+  if(btn) btn.addEventListener('click',()=>{ ac(); applyTheme(tid); });
+}
+refreshDailyMissions(false);
+updateThemeUI();
 /* bot difficulty: Chill / Normal / Pro */
 const BOT_DIFFS={
   chill:{speed:142, boost:264, turn:0.82, aggro:0.2, look:115},
@@ -649,6 +754,12 @@ const BOT_BANTER=[
   ['that guy is HUGE','run. just run'],
   ['boost gang rise up','boost gang gang']
 ];
+/* bot personalities: coward (flees), hunter (targets you), troll (silly chat) */
+const BOT_PERSONALITY_LINES={
+  coward:['pls leave me alone 😭','i did nothing wrong','i am just a smol guy passing thru','dont eat me pls pls pls','running away is my cardio'],
+  hunter:['come here 👀','i see u','ur mine lol','big snack detected','dont run. it makes u taste faster'],
+  troll:['i put a pizza in the wall','the wall is my friend now','golden snake is behind u (its not)','i forgot how to turn lol','trust me bro','the balls are a lie (jk eat them)']
+};
 function addChat(name,color,text,cls){
   // textContent / createTextNode only, never innerHTML: names and text can arrive from the network
   const d=document.createElement('div');
@@ -700,7 +811,9 @@ function botIdleChat(){
   }
   const s=pick(bots), me=snakes[myId];
   let line;
-  if(me&&me.alive&&s.segs.length>me.segs.length+60) line=pick(['im bigger than u now 👀','coming thru dont test me','big snake behavior rn']);
+  const plines=BOT_PERSONALITY_LINES[s.personality];
+  if(plines&&Math.random()<0.6) line=pick(plines);
+  else if(me&&me.alive&&s.segs.length>me.segs.length+60) line=pick(['im bigger than u now 👀','coming thru dont test me','big snake behavior rn']);
   else if(me&&me.alive&&me.segs.length>s.segs.length+80) line=pick(['pls dont eat me im smol','i need balls asap','u are TOO big stop coming over here 😭']);
   else if(Math.hypot(s.x,s.y)>R-500) line=pick(['ok turning ok turning','WALL WALL WALL','that was way too close to the red thing']);
   else line=pick(BOT_CHAT_LINES);
@@ -1173,6 +1286,7 @@ function makeSnake(id, name, color, isPlayer){
     skin: isPlayer ? playerSkin : randomSkin(),
     custom: (isPlayer&&playerSkin==='custom') ? {...playerCustom} : null,
     team: null, golden: false, goldenT: 0, goldenOrig: null,
+    personality: isPlayer?null:['coward','hunter','troll','normal','normal'][id%5],
     x: p.x, y: p.y, prevX: p.x, prevY: p.y, angle: ang, targetAngle: ang,
     speed: isPlayer?178:botDiffCfg().speed, boostSpeed: isPlayer?356:botDiffCfg().boost, turnMul: isPlayer?1:botDiffCfg().turn,
     segs, targetLen: startLen,
@@ -1233,6 +1347,7 @@ function startGame(){
   SFX.kill();
   botIdleT=rand(5,9);
   goldenNextT=(net.mode==='golden')?4:rand(18,30); goldenActive=(net.mode==='golden')?goldenActive:null;   // solo golden already placed above
+  shrinkAnnounced=false;
   goldenCatches=0; goldenRespawnT=0; grabCooldown=0; grabAnimT=0;
   if(net.mode!=='golden') goldenSnakeRef=null;
   if(isOnlineMode()){ connectOnline(); }
@@ -1317,7 +1432,7 @@ function catchGolden(){
   if(!g) return false;
   goldenCatches++;
   const me=snakes[myId];
-  if(me){ me.eaten+=25; blastStats.eaten+=25; statsDirty=true; }
+  if(me){ me.eaten+=25; blastStats.eaten+=25; daily.progress.eat+=25; daily.progress.catch++; dailyDirty=true; statsDirty=true; }
   for(let i=0;i<26;i++) particles.push({x:g.x,y:g.y,vx:rand(-190,190),vy:rand(-190,190),life:22,max:22,color:'#ffd700',size:3.6});
   floaters.push({x:g.x,y:g.y-30,text:'🏆 CAUGHT!',life:120,color:'#ffd700'});
   showBanner('🏆 YOU CAUGHT IT!','Golden snakes caught: '+goldenCatches+' — the next one is faster!');
@@ -1336,6 +1451,41 @@ function tryGrab(){
   if(best<85*85) return catchGolden();
   floaters.push({x:me.x,y:me.y-38,text:'miss!',life:70,color:'#ffffff'});
   return false;
+}
+function spawnConfetti(x,y,n){
+  const cols=['#ff4bd8','#ffd93d','#00f0ff','#4dff6a','#ff9d00','#b983ff'];
+  for(let i=0;i<(n||120);i++) particles.push({x:x+rand(-430,430),y:y+rand(-270,270),vx:rand(-70,70),vy:rand(-260,-40),life:rand(80,150),max:150,color:pick(cols),size:rand(2.5,5),grav:650});
+}
+function endRound(){
+  if(state!=='play') return;
+  state='roundend';
+  const me=snakes[myId];
+  const standings=snakes.concat(ghosts).slice().sort((a,b)=>((b.alive?1:0)-(a.alive?1:0))||(b.segs.length-a.segs.length));
+  spawnConfetti(me?me.x:cam.x, me?me.y:cam.y, 150);
+  let title, sub;
+  if(net.mode==='team'){
+    title='🏆 '+((teamKills.blue>=teamKills.red)?'🔵 BLUE':'🔴 RED')+' WINS!';
+    sub='Final score 🔵 '+teamKills.blue+' — '+teamKills.red+' 🔴';
+  } else {
+    const win=standings.find(s=>s.alive)||standings[0];
+    title='🏆 '+((win&&win.isPlayer)?'YOU WIN!':(win?win.name:''))+'!';
+    sub='Podium: '+standings.slice(0,3).map((s,i)=>(i+1)+'. '+s.name+' ('+s.segs.length+')').join(' • ');
+  }
+  showBanner(title,sub);
+  say('⏰ Round over! '+title+' '+sub);
+  SFX.kill();
+  setTimeout(()=>{
+    if(state!=='roundend') return;
+    deadTitle.textContent='🏆 ROUND OVER!';
+    deadText.innerHTML=escapeHtml(sub);
+    const secs=Math.floor(playTime), mm=Math.floor(secs/60), ss=String(secs%60).padStart(2,'0');
+    deadStats.innerHTML=
+      '<div class="statBox"><b>'+(me?me.segs.length:0)+'</b><span>LENGTH</span></div>'+
+      '<div class="statBox"><b>'+(me?me.kills:0)+'</b><span>KILLS</span></div>'+
+      '<div class="statBox"><b>'+mm+':'+ss+'</b><span>TIME</span></div>'+
+      '<div class="statBox"><b>'+Math.max(currentBest(),me?me.eaten:0)+'</b><span>BEST</span></div>';
+    deadBox.style.display='flex';
+  },1400);
 }
 function useShield(s){
   if(!s||!s.shield) return false;
@@ -1520,7 +1670,7 @@ let last=0;
 function loop(ts){
   requestAnimationFrame(loop);
   const dt=Math.min(0.033,(ts-last)/1000||0.016); last=ts;
-  if(state==='play'&&!paused) update(dt);
+  if((state==='play'||state==='roundend')&&!paused) update(dt);
   render(dt);
   drawPreview();
 }
@@ -1561,13 +1711,16 @@ function botAI(s, dt){
     // aggression: if I'm big, cut off a smaller nearby enemy like snake.io players do
     let prey=null,pd=1e13;
     for(const o of others){
-      if(o===s||!o.alive||sameTeam(s,o)||o.segs.length>=s.segs.length)continue;
+      if(o===s||!o.alive||sameTeam(s,o)||s.personality==='coward')continue;
+      const isPlayerTarget=(s.personality==='hunter'&&o.isPlayer);
+      if(!isPlayerTarget&&o.segs.length>=s.segs.length)continue;
       const d=dist2(s.x,s.y,o.x,o.y);
-      if(d<pd){pd=d;prey=o;}
+      const score=isPlayerTarget?d*0.35:d;   // hunters prioritize YOU over closer snacks
+      if(score<pd){pd=d;prey=o;}
     }
-    if(prey && pd<520*520 && Math.random()<botDiffCfg().aggro){
+    if(prey && pd<520*520 && Math.random()<(s.personality==='hunter'?0.95:botDiffCfg().aggro)){
       s.aiTarget={x:prey.x+Math.cos(prey.angle)*150, y:prey.y+Math.sin(prey.angle)*150};
-      s.boosting = s.segs.length>40 && pd<320*320;
+      s.boosting = s.segs.length>40 && pd<(s.personality==='hunter'?460*460:320*320);
     } else if(bx){
       s.aiTarget=bx;
       s.boosting = s.segs.length>60 && bd>600*600 && Math.random()<0.3;
@@ -1575,7 +1728,17 @@ function botAI(s, dt){
       s.aiTarget={x:s.x+Math.cos(s.angle)*500, y:s.y+Math.sin(s.angle)*500};
       s.boosting=false;
     }
-    if(Math.random()<0.10) s.aiTarget={x:rand(-R+300,R-300), y:rand(-R+300,R-300)};
+    if(s.personality==='coward'){
+      // flee the nearest bigger snake instead of hunting
+      let threat=null,td=Infinity;
+      for(const o of others){
+        if(o===s||!o.alive||sameTeam(s,o)||o.segs.length<40) continue;
+        const d=dist2(s.x,s.y,o.x,o.y);
+        if(d<td){ td=d; threat=o; }
+      }
+      if(threat&&td<550*550){ s.aiTarget={x:s.x+(s.x-threat.x), y:s.y+(s.y-threat.y)}; s.boosting=td<300*300; }
+    }
+    if(Math.random()<(s.personality==='troll'?0.3:0.10)) s.aiTarget={x:rand(-R+300,R-300), y:rand(-R+300,R-300)};
   }
   if(s.aiTarget) s.targetAngle=Math.atan2(s.aiTarget.y-s.y, s.aiTarget.x-s.x);
   if(s.golden&&net.mode==='golden'){
@@ -1684,12 +1847,19 @@ function distSegSeg2(ax,ay,bx,by,cx,cy,dx,dy){
 function update(dt){
   frameNo++;
   time+=dt; playTime+=dt;
+  if(net.mode==='giant'){
+    // shrinking arena: after 30s the red wall closes in over 2 minutes, down to normal-map size
+    const shrink=playTime<=30?0:Math.min(1,(playTime-30)/120);
+    R=Math.round(R_GIANT+(R_NORMAL-R_GIANT)*shrink);
+    if(playTime>=30&&!shrinkAnnounced){ shrinkAnnounced=true; say('🔴 The red wall is closing in!'); }
+  }
   if(feedT>0){feedT--;if(feedT===0)feed.textContent='';}
   if(shake>0){shake*=0.9;if(shake<0.3)shake=0;}
   for(const o of orbs){ o.pulse+=dt*5; if(o.t>0)o.t-=dt; o.x+=o.vx*dt; o.y+=o.vy*dt; o.vx*=0.95; o.vy*=0.95;
     const d=Math.hypot(o.x,o.y); if(d>R-30){ o.x*=(R-30)/d; o.y*=(R-30)/d; o.vx*=-0.5; o.vy*=-0.5; } }
-  particles=particles.filter(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.life--;return p.life>0;});
+  particles=particles.filter(p=>{ if(p.grav) p.vy+=p.grav*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.life--; return p.life>0; });
   floaters=floaters.filter(f=>{f.y-=30*dt;f.life--;return f.life>0;});
+  if(state==='roundend'){ updateHUD(dt); return; }   // freeze the game; confetti/particles above still animate
   const me=snakes[myId];
 
   snakes.forEach(s=>{
@@ -1751,7 +1921,7 @@ function update(dt){
         eatenOrbs.add(o);
         const amt=o.value*(s.growthT>0?2:1);
         s.targetLen=Math.min(900,s.targetLen+amt); s.eaten+=amt;
-        if(s.isPlayer){ blastStats.eaten+=amt; statsDirty=true; comboBlip(); if(o.value>=3)SFX.bigEat(); }
+        if(s.isPlayer){ blastStats.eaten+=amt; daily.progress.eat+=amt; dailyDirty=true; statsDirty=true; comboBlip(); if(o.value>=3)SFX.bigEat(); }
         particles.push({x:o.x,y:o.y,vx:rand(-60,60),vy:rand(-60,60),life:13,max:13,color:o.color,size:3});
       }
     });
@@ -1761,7 +1931,7 @@ function update(dt){
         eatenFoods.add(f);
         const amt=(s.growthT>0?2:1);
         s.targetLen=Math.min(900,s.targetLen+amt); s.eaten+=amt;
-        if(s.isPlayer){ blastStats.eaten+=amt; statsDirty=true; comboBlip(); }
+        if(s.isPlayer){ blastStats.eaten+=amt; daily.progress.eat+=amt; dailyDirty=true; statsDirty=true; comboBlip(); }
         if(f.power) applyPower(s,f.power);
       }
     });
@@ -1881,13 +2051,13 @@ function update(dt){
         s.killedBy=killer.name; s.killedByColor=killer.color;
         killer.kills++;
         if(killer.team) teamKills[killer.team]++;
-        if(killer.isPlayer){ blastStats.kills++; statsDirty=true; }
+        if(killer.isPlayer){ blastStats.kills++; daily.progress.kills++; dailyDirty=true; statsDirty=true; }
         if(!killer.isPlayer&&!killer.isGhost&&Math.random()<0.5) botSay(killer,pick(BOT_KILL_LINES),true);
         const wasGolden=!!s.golden;
         blastSnake(s,'snake');
         if(wasGolden&&killer.isPlayer){
           killer.targetLen=Math.min(900,killer.targetLen+25); killer.eaten+=25;
-          blastStats.eaten+=25; statsDirty=true;
+          blastStats.eaten+=25; daily.progress.eat+=25; dailyDirty=true; statsDirty=true;
           floaters.push({x:killer.x,y:killer.y-52,text:'✨ GOLDEN BONUS +25!',life:110,color:'#ffd700'});
         }
         floaters.push({x:killer.x,y:killer.y-26,text:'💥 '+killer.name+' +1!'+(killer.team?(' 🔵'+teamKills.blue+'-'+teamKills.red+'🔴'):''),life:90,color:killer.color});
@@ -1909,8 +2079,12 @@ function update(dt){
     const bk=currentBestKey();
     if(me.eaten>blastStats[bk]){ blastStats[bk]=me.eaten; statsDirty=true; }
     if(me.segs.length>blastStats.maxLen){ blastStats.maxLen=me.segs.length; statsDirty=true; }
+    if(me.segs.length>daily.progress.len){ daily.progress.len=me.segs.length; dailyDirty=true; }
+    daily.progress.play+=dt; dailyDirty=true;
     refreshUnlocks(true);
+    refreshDailyMissions(true);
   }
+  if(state==='play'&&net.mode!=='golden'&&playTime>=ROUND_LEN) endRound();
   // ✨ golden snake lifecycle: solo golden mode manages its one snake directly;
   // other modes: it appears every so often, vanishes if not caught in time
   if(net.mode==='golden'){
@@ -1950,6 +2124,12 @@ function updateHUD(dt){
   hBest.textContent=currentBest();
   const everyone=snakes.concat(ghosts);
   hAlive.textContent=everyone.filter(s=>s.alive).length;
+  { const hr=el('hRound');
+    if(hr){
+      if(net.mode==='golden') hr.textContent='🧍 ∞';
+      else { const left=Math.max(0,Math.ceil(ROUND_LEN-playTime)); hr.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0'); }
+    }
+  }
   const myRank=[...everyone].sort((a,b)=>b.segs.length-a.segs.length).findIndex(s=>s.isPlayer)+1;
   const teamTxt=net.mode==='team'?(' • 🔵 '+teamKills.blue+' — '+teamKills.red+' 🔴'):'';
   el('lenCard').innerHTML=escapeHtml(String(me.segs.length))+'<small>Your length • Rank #'+myRank+' • Best '+currentBest()+teamTxt+'</small>';
@@ -1957,6 +2137,7 @@ function updateHUD(dt){
   if(lbT>0) return;
   lbT=0.5;
   if(statsDirty) saveStats();
+  if(dailyDirty) saveDaily();
   const sorted=[...everyone].sort((a,b)=>b.segs.length-a.segs.length).slice(0,10);
   el('lbRows').innerHTML=sorted.map((s,i)=>
     '<div class="'+(s.isPlayer?'me':'')+'"'+(s.isPlayer?'':' style="color:'+s.color+'"')+'>'+(i===0?'👑 ':'')+(i+1)+'. '+escapeHtml((s.name||'?').slice(0,12))+' — '+(s.alive?s.segs.length:'💥')+'</div>'
@@ -2179,18 +2360,18 @@ function render(dt){
   let shx=0,shy=0;
   if(shake>0){ shx=rand(-shake,shake)*0.6; shy=rand(-shake,shake)*0.6; }
   // sky outside arena
-  ctx.fillStyle='#3d2b2b';
+  ctx.fillStyle=arenaThemeCfg().sky;
   ctx.fillRect(0,0,VW,VH);
   ctx.translate(VW/2+shx, VH/2+shy);
   ctx.scale(cam.zoom, cam.zoom);
   ctx.translate(-cam.x, -cam.y);
 
   // arena floor
-  ctx.beginPath(); ctx.arc(0,0,R,0,7); ctx.fillStyle='#f2e8c9'; ctx.fill();
+  ctx.beginPath(); ctx.arc(0,0,R,0,7); ctx.fillStyle=arenaThemeCfg().floor; ctx.fill();
   ctx.save();
   ctx.beginPath(); ctx.arc(0,0,R,0,7); ctx.clip();
   // grid
-  ctx.strokeStyle='rgba(150,115,60,0.28)'; ctx.lineWidth=2;
+  ctx.strokeStyle=arenaThemeCfg().grid; ctx.lineWidth=2;
   ctx.beginPath();
   const gx0=Math.max(-R,cam.x-VW/2/cam.zoom-GRID), gx1=Math.min(R,cam.x+VW/2/cam.zoom+GRID);
   const gy0=Math.max(-R,cam.y-VH/2/cam.zoom-GRID), gy1=Math.min(R,cam.y+VH/2/cam.zoom+GRID);
@@ -2198,7 +2379,7 @@ function render(dt){
   for(let y=Math.ceil(gy0/GRID)*GRID;y<=gy1;y+=GRID){ ctx.moveTo(gx0,y); ctx.lineTo(gx1,y); }
   ctx.stroke();
   // faint vignette dots like snake.io floor
-  ctx.fillStyle='rgba(150,115,60,0.18)';
+  ctx.fillStyle=arenaThemeCfg().dots;
   const dotStep=GRID/2;
   const x0=Math.max(-R, cam.x-VW/2/cam.zoom-50), x1=Math.min(R, cam.x+VW/2/cam.zoom+50);
   const y0=Math.max(-R, cam.y-VH/2/cam.zoom-50), y1=Math.min(R, cam.y+VH/2/cam.zoom+50);
@@ -2297,7 +2478,7 @@ function render(dt){
     ctx.font='bold '+Math.max(13,hr*0.9)+'px Arial';
     ctx.textAlign='center';
     ctx.lineWidth=4; ctx.strokeStyle='rgba(0,0,0,.75)';
-    const label=(s.team==='blue'?'🔵 ':s.team==='red'?'🔴 ':'')+s.name+' ('+n+')';
+    const label=(s.team==='blue'?'🔵 ':s.team==='red'?'🔴 ':'')+((s.personality==='coward'?'🐭 ':s.personality==='hunter'?'🦁 ':s.personality==='troll'?'🤪 ':''))+s.name+' ('+n+')';
     ctx.strokeText(label,s.x,s.y-hr-10);
     ctx.fillStyle=s.isPlayer?'#2dff5e':'#ffffff';
     ctx.fillText(label,s.x,s.y-hr-10);
@@ -2335,7 +2516,7 @@ function render(dt){
   // red striped circular wall (kills!)
   ctx.save();
   ctx.beginPath(); ctx.arc(0,0,R,0,7);
-  ctx.strokeStyle='#d21f1f'; ctx.lineWidth=WALL+10; ctx.stroke();
+  ctx.strokeStyle=arenaThemeCfg().wall; ctx.lineWidth=WALL+10; ctx.stroke();
   ctx.beginPath(); ctx.arc(0,0,R,0,7);
   ctx.strokeStyle='#ffffff'; ctx.lineWidth=WALL;
   ctx.setLineDash([34,26]);
@@ -2366,8 +2547,8 @@ function drawPreview(){
   const W=pvCanvas.width, H=pvCanvas.height;
   const now=performance.now()/1000;
   pv.clearRect(0,0,W,H);
-  pv.fillStyle='#f2e8c9'; pv.fillRect(0,0,W,H);
-  pv.strokeStyle='rgba(150,115,60,0.4)'; pv.lineWidth=1;
+  pv.fillStyle=arenaThemeCfg().floor; pv.fillRect(0,0,W,H);
+  pv.strokeStyle=arenaThemeCfg().grid; pv.lineWidth=1;
   for(let x=0;x<W;x+=26){ pv.beginPath(); pv.moveTo(x,0); pv.lineTo(x,H); pv.stroke(); }
   for(let y=0;y<H;y+=26){ pv.beginPath(); pv.moveTo(0,y); pv.lineTo(W,y); pv.stroke(); }
   const t=now*2.4, N=22;
