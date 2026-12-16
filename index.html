@@ -224,9 +224,28 @@
             box-shadow: 0 2px 10px rgba(0,0,0,0.35);
         }
         .new-game-top a:hover { transform: scale(1.05); }
+        /* ===== Resolution wallet (top-right): +100 button; Cow Platformer & Snake Blast cost 100 to play ===== */
+        #resWidget { position: fixed; top: 12px; right: 12px; z-index: 999; text-align: center;
+            background: rgba(10,10,28,.9); border: 2px solid rgba(255,217,61,.8); border-radius: 16px;
+            padding: 10px 12px; min-width: 176px; box-shadow: 0 6px 24px rgba(0,0,0,.55); color: #fff; }
+        #resWidget .resBal { font-weight: 900; font-size: 1.05rem; margin-bottom: 8px; }
+        #resWidget .resBal span { color: #ffd93d; }
+        #resGiveBtn { background: linear-gradient(45deg,#ffd93d,#ffb300); color: #3a1c00; border: 3px solid #fff3b0;
+            border-radius: 999px; padding: 9px 16px; font-size: 1rem; font-weight: 900; cursor: pointer; width: 100%; }
+        #resGiveBtn:hover { transform: scale(1.04); }
+        #resGiveBtn:active { transform: scale(.96); }
+        #resMsg { font-size: .82rem; color: #ffd93d; min-height: 1.1em; margin-top: 7px; max-width: 210px; line-height: 1.35; }
+        #resWidget.shake { animation: resShake .4s; }
+        @keyframes resShake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+        @media (max-width: 640px) { #resWidget { min-width: 138px; padding: 8px; } #resGiveBtn { font-size: .88rem; padding: 8px 10px; } }
     </style>
 </head>
 <body>
+    <div id="resWidget">
+        <div class="resBal">🎯 Resolution: <span id="resAmount">0</span></div>
+        <button id="resGiveBtn" type="button">🎁 Get +100 Resolution</button>
+        <div id="resMsg"></div>
+    </div>
     <!--
       ============================================================
       RULE FOR EVERY NEW GAME (do this every time a new game is made):
@@ -290,7 +309,7 @@
                     Jump into an exciting adventure as a cow! Collect coins, navigate through challenging levels, 
                     and test your skills. Use arrow keys to move and jump.
                 </p>
-                <a href="./a.html" class="game-button" target="_self">Play Now</a>
+                <a href="./a.html" class="game-button" target="_self" data-res-cost="100" data-res-name="Cow Platformer" data-res-pass="cowResolutionPaid">Play Now (100 🎯)</a>
             </div>
 
             <div class="game-card">
@@ -323,7 +342,7 @@
                     snake.io-style action! Hit another snake and YOU blast into balls — eat balls to get bigger!
                     Dodge the red wall, pick skins, chat with bots (they talk back!), or play ONLINE with friends in the same room!
                 </p>
-                <a href="./snake-blast.html" class="game-button" target="_self">Play Now</a>
+                <a href="./snake-blast.html" class="game-button" target="_self" data-res-cost="100" data-res-name="Snake Blast" data-res-pass="snakeResolutionPaid">Play Now (100 🎯)</a>
             </div>
 
             <div class="game-card">
@@ -346,6 +365,44 @@
             </div>
         </div>
     </div>
+<script>
+  // ===== Resolution wallet: the button gives +100; Cow Platformer & Snake Blast cost 100 to play =====
+  (function(){
+    var KEY='resolutionBalance';
+    function bal(){ return parseInt(localStorage.getItem(KEY)||'0',10)||0; }
+    function setBal(n){ try{ localStorage.setItem(KEY,String(Math.max(0,n|0))); }catch(e){} render(); }
+    function render(){ var a=document.getElementById('resAmount'); if(a) a.textContent=bal(); }
+    var msgTO=null;
+    function showMsg(t){
+      var m=document.getElementById('resMsg'); if(!m) return;
+      m.textContent=t;
+      if(msgTO) clearTimeout(msgTO);
+      msgTO=setTimeout(function(){ m.textContent=''; },4000);
+    }
+    var btn=document.getElementById('resGiveBtn');
+    if(btn) btn.addEventListener('click',function(){
+      setBal(bal()+100);
+      showMsg('+100 Resolution! 🎉 Cow Platformer & Snake Blast cost 100 each to play.');
+    });
+    document.querySelectorAll('[data-res-cost]').forEach(function(a){
+      a.addEventListener('click',function(e){
+        var cost=parseInt(a.getAttribute('data-res-cost')||'100',10)||100;
+        var name=a.getAttribute('data-res-name')||'this game';
+        var b=bal();
+        if(b<cost){
+          e.preventDefault();
+          showMsg('You need '+cost+' Resolution to play '+name+'! Click 🎁 +100 first.');
+          var w=document.getElementById('resWidget');
+          if(w&&w.classList){ w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); }
+          return;
+        }
+        setBal(b-cost);
+        try{ sessionStorage.setItem(a.getAttribute('data-res-pass'),'1'); }catch(err){}
+      });
+    });
+    render();
+  })();
+</script>
 <script>
   // NEW GAME banners last 3 days only: any element with data-new-until="YYYY-MM-DD"
   // (the LAST day it may show) is removed automatically after that date.

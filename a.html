@@ -95,9 +95,49 @@
   }
   @media (pointer: coarse) { #touch { display:flex; } }
   a.back { color:#6ea8ff; margin-top:14px; font-size:14px; }
+  /* resolution gate: Cow Platformer costs 100 Resolution (paid from the home screen, or here) */
+  #resolutionGate { position:fixed; inset:0; z-index:9999; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.88); padding:20px; }
+  #resolutionGate .gateCard { background:#10142a; border:3px solid #ffd93d; border-radius:18px; padding:26px 30px; text-align:center; color:#fff; max-width:420px; box-shadow:0 10px 40px rgba(0,0,0,.6); }
+  #resolutionGate h2 { margin:0 0 10px 0; font-size:26px; }
+  #resolutionGate p { line-height:1.55; color:#dfe6ff; }
+  #resolutionGate a { color:#6ea8ff; font-weight:800; }
+  #gatePayBtn { background:linear-gradient(45deg,#ffd93d,#ffb300); color:#3a1c00; border:3px solid #fff3b0; border-radius:999px; padding:12px 24px; font-size:17px; font-weight:900; cursor:pointer; margin:8px 0 4px; }
+  #gatePayBtn:hover { transform:scale(1.05); }
+  #gateMsg { color:#ffd93d; font-weight:800; min-height:1.3em; }
 </style>
 </head>
 <body>
+<div id="resolutionGate">
+  <div class="gateCard">
+    <h2>🎯 100 Resolution needed!</h2>
+    <p>You need <b>100 Resolution</b> to play Cow Platformer.<br>Your balance: <b id="gateResAmount">0</b> 🎯</p>
+    <button id="gatePayBtn" type="button">▶ Pay 100 &amp; Play</button>
+    <p id="gateMsg"></p>
+    <p><a href="./index.html">🏠 Go home &amp; get +100 Resolution</a></p>
+  </div>
+</div>
+<script>
+(function(){
+  var KEY='resolutionBalance', PASS='cowResolutionPaid';
+  function bal(){ try{ return parseInt(localStorage.getItem(KEY)||'0',10)||0; }catch(e){ return 0; } }
+  function setBal(n){ try{ localStorage.setItem(KEY,String(Math.max(0,n|0))); }catch(e){} }
+  var paid=false;
+  try{ paid=sessionStorage.getItem(PASS)==='1'; }catch(e){}
+  var gate=document.getElementById('resolutionGate');
+  if(paid){ if(gate) gate.remove(); return; }
+  if(gate) gate.style.display='flex';
+  var amt=document.getElementById('gateResAmount'); if(amt) amt.textContent=bal();
+  var msg=document.getElementById('gateMsg');
+  var pay=document.getElementById('gatePayBtn');
+  if(pay) pay.addEventListener('click',function(){
+    var b=bal();
+    if(b<100){ if(msg) msg.textContent='You need 100 Resolution — go home and click 🎁 +100 first!'; if(amt) amt.textContent=b; return; }
+    setBal(b-100);
+    try{ sessionStorage.setItem(PASS,'1'); }catch(e){}
+    if(gate) gate.remove();
+  });
+})();
+</script>
 <h1>🐄 COW PLATFORMER 🐄</h1>
 <div class="subtitle">Double-jump • <b>Dash</b> • Stomp enemies • Collect <b>ALL coins</b> • <b>100 levels</b>, boss every <b>10 levels</b>! <span style="color:#555">(v23 levels)</span></div>
 <div id="hud">
