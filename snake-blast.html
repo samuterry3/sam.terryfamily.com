@@ -328,6 +328,7 @@ let R = R_NORMAL;              // arena radius (set per game in startGame)
 const WALL = 34;             // wall thickness (kills on touch)
 const GRID = 130;            // background grid spacing
 const GIANT_BOTS = 240;      // bot snakes on the giant map
+const PERSON_RADIUS = 4;     // golden mode: the person is 4-radius (8 across)
 const FOOD_TARGET_NORMAL = 900, FOOD_TARGET_GIANT = 2400;
 let state = 'menu';          // menu | play | dead
 let paused = false;
@@ -1846,7 +1847,7 @@ function update(dt){
   for(let si=0;si<snakes.length;si++){
     const s=snakes[si];
     if(!s.alive||s.invuln>0)continue;
-    const hr=segRadius(s)+2;
+    const hr=(net.mode==='golden'&&s.isPlayer)?PERSON_RADIUS:segRadius(s)+2;
     if(Math.hypot(s.x,s.y) > R - hr - 6){ blastSnake(s,'wall'); continue; }
     if(s.ghostT>0) continue;   // ghost mode: pass through other snakes (wall still kills)
     if(net.mode==='golden'&&s.isPlayer) continue;   // the person isn't killed by touching the golden snake
@@ -2046,7 +2047,7 @@ function skinBaseColor(s, i){
 /* ---------- 2D RENDER (snake.io top-down) ---------- */
 /* the player in golden mode is a PERSON chasing the golden snake (not a snake) */
 function drawPerson(s){
-  const hr=segRadius(s)+2;
+  const hr=PERSON_RADIUS;
   const fx=Math.cos(s.angle), fy=Math.sin(s.angle), px=-fy, py=fx;
   const skin='#f2c49b';
   const shirt=(s.custom&&/^#[0-9a-f]{6}$/i.test(s.custom.base||''))?s.custom.base:'#3d8bff';
