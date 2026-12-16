@@ -228,7 +228,7 @@
     <h2>🐍 SNAKE BLAST 💥</h2>
     <p>
       Eat glowing turkeys to grow 🟢<br>
-      👉 Make other snakes run into <b>YOUR body</b> — they blast into turkeys!<br>
+      👉 Make other snakes run into <b>YOUR body</b> — they blast into snakes!<br>
       👉 If <b>YOUR head</b> hits anyone — <b style="color:#ff6b6b">YOU blast!</b><br>
       🔴 Don't touch the <b style="color:#ff6b6b">red wall</b> around the arena!
     </p>
@@ -1667,7 +1667,7 @@ function togglePause(){
   say(paused?'⏸ Paused.':'▶ Go go go!');
 }
 
-/* ---------- DEATH → BLAST INTO TURKEYS (snake.io rule) ---------- */
+/* ---------- DEATH → BLAST INTO SNAKES (snake.io rule) ---------- */
 function blastSnake(s, cause){
   if(!s.alive||s.isGhost)return;   // remote players blast on their own screen; they tell us via state
   s.alive=false;
