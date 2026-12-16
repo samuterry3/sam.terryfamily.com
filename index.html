@@ -238,6 +238,35 @@
             border: 2px solid #bdeaff; border-radius: 999px; padding: 4px 10px; font-size: .85rem; font-weight: 900; cursor: pointer; }
         #bgFirstBtn:hover { transform: scale(1.04); }
         #bgFirstBtn:active { transform: scale(.96); }
+        .dailyBtn { margin-top: 7px; width: auto; border: 2px solid #fff; border-radius: 999px; padding: 4px 10px;
+            font-size: .85rem; font-weight: 900; cursor: pointer; color: #fff; display: block; margin-left: auto; margin-right: auto; }
+        .dailyBtn:hover { transform: scale(1.04); }
+        .dailyBtn:active { transform: scale(.96); }
+        #dailyQuizBtn { background: linear-gradient(45deg,#b983ff,#7a3cff); }
+        #dailyEscapeBtn { background: linear-gradient(45deg,#2ee6a8,#0da678); color: #04301f; }
+        /* daily quiz + escape room modals */
+        .dailyModal { position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center;
+            background: rgba(0,0,0,.82); padding: 18px; }
+        .dailyModal.show { display: flex; }
+        .dailyCard { position: relative; background: #10142a; border: 3px solid #ffd93d; border-radius: 18px; color: #fff;
+            padding: 24px 26px; max-width: 520px; width: 100%; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,.6); max-height: 88vh; overflow-y: auto; }
+        .dailyCard.shake { animation: resShake .4s; }
+        .dailyCard h2 { margin: 0 0 12px 0; font-size: 1.6rem; }
+        .dailyClose { position: absolute; top: 10px; right: 12px; background: rgba(255,255,255,.12); color: #fff;
+            border: 1px solid rgba(255,255,255,.3); border-radius: 999px; width: 32px; height: 32px; font-size: 15px; font-weight: 900; cursor: pointer; }
+        .quizOpt { display: block; width: 100%; margin: 7px 0; padding: 11px 14px; border-radius: 12px; border: 2px solid rgba(255,255,255,.3);
+            background: rgba(255,255,255,.08); color: #fff; font-size: 1.05rem; font-weight: 800; cursor: pointer; }
+        .quizOpt:hover { background: rgba(255,217,61,.25); }
+        .quizOpt:disabled { cursor: default; opacity: .85; }
+        .quizOpt.right { background: #14532d; border-color: #4dff6a; }
+        .quizOpt.wrong { background: #5b1220; border-color: #ff6b6b; }
+        .bigBtn { background: linear-gradient(45deg,#ffd93d,#ffb300); color: #3a1c00; border: 3px solid #fff3b0; border-radius: 999px;
+            padding: 10px 22px; font-size: 1rem; font-weight: 900; cursor: pointer; margin-top: 10px; }
+        .ghostBtn2 { background: rgba(255,255,255,.12); color: #fff; border: 2px solid rgba(255,255,255,.35); border-radius: 999px;
+            padding: 9px 18px; font-size: .95rem; font-weight: 800; cursor: pointer; margin: 10px 4px 0; }
+        #escapeCodeInput { text-align: center; font-size: 1.3rem; font-weight: 900; letter-spacing: 6px; width: 170px;
+            border-radius: 10px; border: 2px solid rgba(255,255,255,.4); background: rgba(0,0,0,.45); color: #fff; padding: 9px 6px; outline: none; }
+        #escapeCodeInput:focus { border-color: #2ee6a8; }
         /* the FIRST background (original dog picture) — hides the LED/nacho layers */
         body.first-bg { background: url('background.png') no-repeat center center fixed; background-size: cover; }
         body.first-bg #led-bg, body.first-bg #nacho-bg { display: none; }
@@ -260,8 +289,32 @@
         <div class="resBal">🎯 Popers: <span id="resAmount">0</span></div>
         <button id="resGiveBtn" type="button">🎁 Get +100 Popers</button>
         <button id="bgFirstBtn" type="button">🖼️ Dog Background</button>
+        <button id="dailyQuizBtn" class="dailyBtn" type="button">🧠 Daily Quiz</button>
+        <button id="dailyEscapeBtn" class="dailyBtn" type="button">🚪 Daily Escape Room</button>
         <div id="resCodeRow"><input id="resCodeInput" inputmode="numeric" maxlength="6" placeholder="Code" autocomplete="off"><button id="resCodeBtn" type="button">Redeem</button></div>
         <div id="resMsg"></div>
+    </div>
+    <div class="dailyModal" id="quizModal">
+        <div class="dailyCard" id="quizCard">
+            <button class="dailyClose" id="quizCloseBtn" type="button">✖</button>
+            <h2>🧠 Daily Quiz</h2>
+            <div id="quizBody"></div>
+        </div>
+    </div>
+    <div class="dailyModal" id="escapeModal">
+        <div class="dailyCard" id="escapeCard">
+            <button class="dailyClose" id="escapeCloseBtn" type="button">✖</button>
+            <h2>🚪 Daily Escape Room</h2>
+            <div id="escapeBody"></div>
+            <div style="margin-top:12px;">
+                <input id="escapeCodeInput" inputmode="numeric" maxlength="4" placeholder="____" autocomplete="off">
+            </div>
+            <div>
+                <button class="bigBtn" id="escapeUnlockBtn" type="button">🔓 Unlock Door</button>
+                <button class="ghostBtn2" id="escapeHintBtn" type="button">💡 Hint</button>
+            </div>
+            <div id="escapeMsg" style="min-height:1.4em;margin-top:10px;font-weight:800;color:#ffd93d;"></div>
+        </div>
     </div>
     <!--
       ============================================================
@@ -382,6 +435,234 @@
             </div>
         </div>
     </div>
+<script>
+  /* ===== Daily Quiz + Daily Escape Room (new puzzles every day, +25 Popers each) ===== */
+  function dailyTodayStr(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  function dailySeedRand(seedStr){
+    let h=2166136261>>>0;
+    for(let i=0;i<seedStr.length;i++) h=Math.imul(h^seedStr.charCodeAt(i),16777619)>>>0;
+    return function(){
+      h=(h+0x6D2B79F5)>>>0;
+      let t=h;
+      t=Math.imul(t^(t>>>15),t|1);
+      t^=t+Math.imul(t^(t>>>7),t|61);
+      return ((t^(t>>>14))>>>0)/4294967296;
+    };
+  }
+  function popersBal(){ try{ return parseInt(localStorage.getItem('resolutionBalance')||'0',10)||0; }catch(e){ return 0; } }
+  function addPopers(n){
+    const b=popersBal()+n;
+    try{ localStorage.setItem('resolutionBalance',String(b)); }catch(e){}
+    const a=document.getElementById('resAmount'); if(a) a.textContent=b;
+    return b;
+  }
+  /* ---------- daily quiz: 3 rotating questions a day, finish for +25 Popers ---------- */
+  const QUIZ_POOL=[
+    {q:'What is 7 + 8?', a:['13','15','17'], correct:1},
+    {q:'What is the capital of France?', a:['London','Paris','Rome'], correct:1},
+    {q:'Which animal is a mammal?', a:['Shark','Octopus','Dolphin'], correct:2},
+    {q:'What is the chemical formula for water?', a:['CO2','H2O','O2'], correct:1},
+    {q:'How many legs does a spider have?', a:['6','10','8'], correct:2},
+    {q:'Blue + yellow paint makes which colour?', a:['Purple','Green','Brown'], correct:1},
+    {q:'What is the fastest land animal?', a:['Lion','Horse','Cheetah'], correct:2},
+    {q:'What is 9 × 3?', a:['24','27','36'], correct:1},
+    {q:'How many days are in a leap year?', a:['366','365','360'], correct:0},
+    {q:'Which planet is closest to the Sun?', a:['Venus','Mars','Mercury'], correct:2},
+    {q:'What is a baby frog called?', a:['Cub','Tadpole','Chick'], correct:1},
+    {q:'Which instrument measures temperature?', a:['Speedometer','Thermometer','Barometer'], correct:1}
+  ];
+  function loadQuizState(){
+    let s={date:dailyTodayStr(),idx:0,score:0,answered:false,chosen:-1,done:false,claimed:false};
+    try{
+      const q=JSON.parse(localStorage.getItem('snakeDailyQuiz')||'null');
+      if(q&&q.date===dailyTodayStr()) s=Object.assign(s,q);
+    }catch(e){}
+    return s;
+  }
+  let quizState=loadQuizState();
+  function saveQuizState(){ try{ localStorage.setItem('snakeDailyQuiz',JSON.stringify(quizState)); }catch(e){} }
+  function dailyQuizQuestions(){
+    const rnd=dailySeedRand('quiz'+dailyTodayStr());
+    const picks=[];
+    let guard=0;
+    while(picks.length<3&&guard++<80){
+      const i=(rnd()*QUIZ_POOL.length)|0;
+      if(picks.indexOf(i)<0) picks.push(i);
+    }
+    return picks.map(i=>QUIZ_POOL[i]);
+  }
+  function openQuiz(){ renderQuiz(); const m=document.getElementById('quizModal'); if(m) m.classList.add('show'); }
+  function closeQuiz(){ const m=document.getElementById('quizModal'); if(m) m.classList.remove('show'); }
+  function renderQuiz(){
+    const body=document.getElementById('quizBody'); if(!body) return;
+    body.innerHTML='';
+    const qs=dailyQuizQuestions();
+    if(quizState.done){
+      const h=document.createElement('div');
+      h.style.fontSize='1.3rem'; h.style.fontWeight='900';
+      h.textContent='🏁 Quiz finished! Score: '+quizState.score+'/3';
+      const p=document.createElement('div');
+      p.style.marginTop='8px';
+      p.textContent=quizState.claimed?'🎁 Reward claimed: +25 Popers! Come back tomorrow for new questions.':'Finish to earn +25 Popers.';
+      body.appendChild(h); body.appendChild(p); return;
+    }
+    const q=qs[quizState.idx]||qs[0];
+    const head=document.createElement('div');
+    head.style.fontWeight='900'; head.style.color='#ffd93d';
+    head.textContent='Question '+(quizState.idx+1)+' of 3 • Score '+quizState.score;
+    const qt=document.createElement('div');
+    qt.style.fontSize='1.25rem'; qt.style.fontWeight='900'; qt.style.margin='10px 0 4px';
+    qt.textContent=q.q;
+    body.appendChild(head); body.appendChild(qt);
+    q.a.forEach(function(opt,i){
+      const b=document.createElement('button');
+      b.type='button'; b.className='quizOpt'; b.textContent=opt;
+      if(quizState.answered){
+        b.disabled=true;
+        if(i===q.correct) b.classList.add('right');
+        else if(i===quizState.chosen) b.classList.add('wrong');
+      }
+      b.addEventListener('click',function(){ answerQuiz(i); });
+      body.appendChild(b);
+    });
+    if(quizState.answered){
+      const fb=document.createElement('div');
+      fb.style.fontWeight='900'; fb.style.marginTop='8px';
+      fb.textContent=(quizState.chosen===q.correct)?'✅ Correct!':'❌ The answer was: '+q.a[q.correct];
+      const nb=document.createElement('button');
+      nb.type='button'; nb.className='bigBtn';
+      nb.textContent=(quizState.idx>=qs.length-1)?'🏁 Finish':'Next question ➡️';
+      nb.addEventListener('click',function(){ nextQuiz(); });
+      body.appendChild(fb); body.appendChild(nb);
+    }
+  }
+  function answerQuiz(i){
+    if(quizState.done||quizState.answered) return false;
+    const q=dailyQuizQuestions()[quizState.idx];
+    if(!q) return false;
+    quizState.answered=true; quizState.chosen=i;
+    const ok=(i===q.correct);
+    if(ok) quizState.score++;
+    saveQuizState(); renderQuiz();
+    return ok;
+  }
+  function nextQuiz(){
+    if(!quizState.answered||quizState.done) return;
+    quizState.idx++; quizState.answered=false; quizState.chosen=-1;
+    if(quizState.idx>=dailyQuizQuestions().length){
+      quizState.done=true;
+      if(!quizState.claimed){ quizState.claimed=true; addPopers(25); }
+    }
+    saveQuizState(); renderQuiz();
+  }
+  /* ---------- daily escape room: crack today's 4-digit door code ---------- */
+  const ESCAPE_SETS=[['🍎','🍌','⭐','🚗'],['🐶','🐱','⚽','🎈'],['🍕','🍩','🎁','🔑'],['🌸','🍀','🐢','🦋']];
+  function escapePuzzle(){
+    const rnd=dailySeedRand('escape'+dailyTodayStr());
+    if(rnd()<0.5){
+      const icons=ESCAPE_SETS[(rnd()*ESCAPE_SETS.length)|0];
+      const digits=[];
+      for(let i=0;i<4;i++) digits.push((rnd()*10)|0);
+      return {kind:'count', icons:icons, digits:digits, code:digits.join('')};
+    }
+    const a1=1+((rnd()*7)|0), b1=1+((rnd()*(9-a1))|0);
+    const a2=2+((rnd()*8)|0), b2=1+((rnd()*a2)|0);
+    const mulPairs=[[2,2],[2,3],[2,4],[3,3]];
+    const mp=mulPairs[(rnd()*mulPairs.length)|0];
+    const q4=2+((rnd()*8)|0), b4=2+((rnd()*4)|0), a4=q4*b4;
+    const digits=[a1+b1,a2-b2,mp[0]*mp[1],q4];
+    return {kind:'math',
+      notes:['🟦 Blue note: '+a1+' + '+b1+' = ?','🟥 Red note: '+a2+' − '+b2+' = ?','🟩 Green note: '+mp[0]+' × '+mp[1]+' = ?','🟨 Yellow note: '+a4+' ÷ '+b4+' = ?'],
+      digits:digits, code:digits.join('')};
+  }
+  function loadEscapeState(){
+    let s={date:dailyTodayStr(),done:false,tries:0,hints:0,claimed:false};
+    try{
+      const q=JSON.parse(localStorage.getItem('snakeDailyEscape')||'null');
+      if(q&&q.date===dailyTodayStr()) s=Object.assign(s,q);
+    }catch(e){}
+    return s;
+  }
+  let escapeState=loadEscapeState();
+  function saveEscapeState(){ try{ localStorage.setItem('snakeDailyEscape',JSON.stringify(escapeState)); }catch(e){} }
+  function openEscape(){ renderEscape(); const m=document.getElementById('escapeModal'); if(m) m.classList.add('show'); }
+  function closeEscape(){ const m=document.getElementById('escapeModal'); if(m) m.classList.remove('show'); }
+  function renderEscape(){
+    const body=document.getElementById('escapeBody'); if(!body) return;
+    body.innerHTML='';
+    const pz=escapePuzzle();
+    const intro=document.createElement('div');
+    intro.style.fontWeight='900';
+    intro.textContent=escapeState.done?'🚪 The door is OPEN! You escaped! 🎉':'🔒 You are locked in! Find the 4-digit door code from the clues:';
+    body.appendChild(intro);
+    if(pz.kind==='count'){
+      pz.icons.forEach(function(icon,i){
+        const row=document.createElement('div');
+        row.style.fontSize='1.45rem'; row.style.margin='5px 0'; row.style.letterSpacing='2px';
+        let s='';
+        for(let k=0;k<pz.digits[i];k++) s+=icon;
+        row.textContent=(s||'🚫')+' = ?';
+        body.appendChild(row);
+      });
+    } else {
+      pz.notes.forEach(function(n){
+        const row=document.createElement('div');
+        row.style.fontSize='1.2rem'; row.style.fontWeight='900'; row.style.margin='6px 0';
+        row.textContent=n;
+        body.appendChild(row);
+      });
+    }
+    if(escapeState.hints>0){
+      const hd=document.createElement('div');
+      hd.style.color='#59d7ff'; hd.style.fontWeight='900'; hd.style.marginTop='8px';
+      hd.textContent='💡 The code starts: '+pz.code.slice(0,escapeState.hints);
+      body.appendChild(hd);
+    }
+    const st=document.createElement('div');
+    st.style.color='#ffd93d'; st.style.fontWeight='800'; st.style.marginTop='6px';
+    st.textContent=escapeState.done?'🎁 Reward claimed: +25 Popers! A new room tomorrow.':'Tries: '+escapeState.tries+' • Hints used: '+escapeState.hints;
+    body.appendChild(st);
+    const inp=document.getElementById('escapeCodeInput');
+    const ub=document.getElementById('escapeUnlockBtn');
+    const hb=document.getElementById('escapeHintBtn');
+    if(inp) inp.disabled=escapeState.done;
+    if(ub) ub.disabled=escapeState.done;
+    if(hb) hb.disabled=escapeState.done||escapeState.hints>=2;
+  }
+  function useEscapeHint(){
+    if(escapeState.done||escapeState.hints>=2) return false;
+    escapeState.hints++;
+    saveEscapeState(); renderEscape();
+    return true;
+  }
+  function tryUnlockEscape(code){
+    if(escapeState.done) return false;
+    const pz=escapePuzzle();
+    const msg=document.getElementById('escapeMsg');
+    if(String(code||'').trim()===pz.code){
+      escapeState.done=true;
+      if(!escapeState.claimed){ escapeState.claimed=true; addPopers(25); }
+      saveEscapeState(); renderEscape();
+      if(msg) msg.textContent='🎉 OPEN! +25 Popers! A new room tomorrow.';
+      return true;
+    }
+    escapeState.tries++;
+    saveEscapeState(); renderEscape();
+    if(msg) msg.textContent='🔒 Wrong code! ('+escapeState.tries+' tries) Look at the clues again.';
+    const card=document.getElementById('escapeCard');
+    if(card&&card.classList){ card.classList.add('shake'); setTimeout(function(){ card.classList.remove('shake'); },450); }
+    return false;
+  }
+  { const qb=document.getElementById('dailyQuizBtn'); if(qb) qb.addEventListener('click',function(){ openQuiz(); }); }
+  { const eb=document.getElementById('dailyEscapeBtn'); if(eb) eb.addEventListener('click',function(){ openEscape(); }); }
+  { const cb=document.getElementById('quizCloseBtn'); if(cb) cb.addEventListener('click',function(){ closeQuiz(); }); }
+  { const cb=document.getElementById('escapeCloseBtn'); if(cb) cb.addEventListener('click',function(){ closeEscape(); }); }
+  { const ub=document.getElementById('escapeUnlockBtn'); if(ub) ub.addEventListener('click',function(){ const inp=document.getElementById('escapeCodeInput'); tryUnlockEscape(inp?inp.value:''); }); }
+  { const hb=document.getElementById('escapeHintBtn'); if(hb) hb.addEventListener('click',function(){ useEscapeHint(); }); }
+  { const inp=document.getElementById('escapeCodeInput'); if(inp) inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); tryUnlockEscape(inp.value); } }); }
+  renderQuiz();
+  renderEscape();
+</script>
 <script>
   // ===== Popers wallet: +100 needs code 092648; Cow Platformer & Snake Blast cost 50 to play =====
   (function(){
