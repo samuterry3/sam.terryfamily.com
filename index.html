@@ -234,6 +234,15 @@
             border-radius: 999px; padding: 9px 16px; font-size: 1rem; font-weight: 900; cursor: pointer; width: 100%; }
         #resGiveBtn:hover { transform: scale(1.04); }
         #resGiveBtn:active { transform: scale(.96); }
+        #bgFirstBtn { margin-top: 8px; width: 100%; background: linear-gradient(45deg,#59d7ff,#1d8fe0); color: #06283d;
+            border: 3px solid #bdeaff; border-radius: 999px; padding: 8px 14px; font-size: .95rem; font-weight: 900; cursor: pointer; }
+        #bgFirstBtn:hover { transform: scale(1.04); }
+        #bgFirstBtn:active { transform: scale(.96); }
+        /* the FIRST background (original dog picture) — hides the LED/nacho layers */
+        body.first-bg { background: url('background.png') no-repeat center center fixed; background-size: cover; }
+        body.first-bg #led-bg, body.first-bg #nacho-bg { display: none; }
+        body.first-bg::after { content: none; }
+        body.first-bg .container { background: rgba(0,0,0,.7); border-radius: 15px; }
         #resCodeRow { display: none; gap: 6px; margin-top: 8px; }
         #resCodeRow.show { display: flex; }
         #resCodeInput { flex: 1; min-width: 0; text-align: center; font-size: 1rem; font-weight: 900; letter-spacing: 3px;
@@ -250,6 +259,7 @@
     <div id="resWidget">
         <div class="resBal">🎯 Popers: <span id="resAmount">0</span></div>
         <button id="resGiveBtn" type="button">🎁 Get +100 Popers</button>
+        <button id="bgFirstBtn" type="button">🖼️ First Background</button>
         <div id="resCodeRow"><input id="resCodeInput" inputmode="numeric" maxlength="6" placeholder="Code" autocomplete="off"><button id="resCodeBtn" type="button">Redeem</button></div>
         <div id="resMsg"></div>
     </div>
@@ -416,6 +426,22 @@
     if(rcBtn) rcBtn.addEventListener('click',redeem);
     var rcInp=document.getElementById('resCodeInput');
     if(rcInp) rcInp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); redeem(); } });
+    // First Background button: switch to the original background.png picture (and back)
+    function applyFirstBg(on){
+      if(document.body&&document.body.classList){
+        if(on) document.body.classList.add('first-bg'); else document.body.classList.remove('first-bg');
+      }
+      var b=document.getElementById('bgFirstBtn');
+      if(b) b.textContent=on?'✨ Normal Background':'🖼️ First Background';
+    }
+    var bgBtn=document.getElementById('bgFirstBtn');
+    if(bgBtn) bgBtn.addEventListener('click',function(){
+      var on=!(document.body&&document.body.classList&&document.body.classList.contains('first-bg'));
+      applyFirstBg(on);
+      try{ localStorage.setItem('homeFirstBg',on?'1':'0'); }catch(e){}
+      showMsg(on?'🖼️ First background — the dogs! 🐶':'✨ Back to the normal background!');
+    });
+    try{ if(localStorage.getItem('homeFirstBg')==='1') applyFirstBg(true); }catch(e){}
     document.querySelectorAll('[data-res-cost]').forEach(function(a){
       a.addEventListener('click',function(e){
         var cost=parseInt(a.getAttribute('data-res-cost')||'50',10)||50;
